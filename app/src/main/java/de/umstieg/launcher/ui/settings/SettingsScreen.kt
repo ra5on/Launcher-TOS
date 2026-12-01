@@ -2,6 +2,7 @@ package de.umstieg.launcher.ui.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
@@ -96,7 +96,7 @@ fun SettingsScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(remember(section) { ScrollState(0) })
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -221,7 +221,7 @@ private fun Overview(d: LauncherData, isDefault: Boolean, versionName: String, a
         }
         return
     }
-    SettingsCard {
+    SettingsGroup(R.string.settings_group_home) {
         NavRow(R.drawable.ic_lucide_layout_grid, Color(0xFF26B597), stringResource(R.string.settings_section_grid),
             stringResource(R.string.summary_grid, s.columns, s.rows, indicatorName(s.indicator))) { open(Section.GRID) }
         CardDivider()
@@ -234,11 +234,12 @@ private fun Overview(d: LauncherData, isDefault: Boolean, versionName: String, a
         NavRow(R.drawable.ic_lucide_panel_bottom, Color(0xFFF07A5C), stringResource(R.string.settings_section_dock),
             if (s.dockEnabled) stringResource(R.string.summary_dock_on, s.dockCount) else stringResource(R.string.summary_dock_off)) { open(Section.DOCK) }
     }
-    SettingsCard {
+    SettingsGroup(R.string.settings_group_appearance) {
         NavRow(R.drawable.ic_lucide_palette, Color(0xFF2FB8D6), stringResource(R.string.settings_section_design), stringResource(themeName(s.theme))) { open(Section.DESIGN) }
         CardDivider()
         NavRow(R.drawable.ic_lucide_sun_moon, Color(0xFF5C8DF0), stringResource(R.string.settings_section_glass), stringResource(R.string.summary_glass, 100 - s.glassTint, s.blurStrength)) { open(Section.GLASS) }
-        CardDivider()
+    }
+    SettingsGroup(R.string.settings_group_controls) {
         NavRow(R.drawable.ic_lucide_hand, Color(0xFFF2A93B), stringResource(R.string.settings_section_gestures), stringResource(R.string.summary_gestures)) { open(Section.GESTURES) }
         CardDivider()
         NavRow(R.drawable.ic_lucide_bell, Color(0xFFF2545B), stringResource(R.string.settings_section_badges),
@@ -246,14 +247,15 @@ private fun Overview(d: LauncherData, isDefault: Boolean, versionName: String, a
         CardDivider()
         NavRow(R.drawable.ic_lucide_sliders_horizontal, Color(0xFF4F8DF7), stringResource(R.string.settings_section_quick),
             stringResource(R.string.summary_quick, d.quickSettings.pages.size, d.quickSettings.pages.sumOf { it.items.size })) { open(Section.QUICK) }
-        CardDivider()
+    }
+    SettingsGroup(R.string.settings_group_library) {
         NavRow(R.drawable.ic_lucide_search, Color(0xFF6B7486), stringResource(R.string.settings_section_search), stringResource(R.string.summary_search)) { open(Section.SEARCH) }
         CardDivider()
         NavRow(R.drawable.ic_lucide_grid_3x3, Color(0xFF26B597), stringResource(R.string.settings_section_drawer), onOff(s.drawerEnabled)) { open(Section.DRAWER) }
         CardDivider()
         NavRow(R.drawable.ic_lucide_layout_dashboard, Color(0xFF9B7BF2), stringResource(R.string.settings_section_widgets), onOff(s.widgetPageEnabled)) { open(Section.WIDGETS) }
     }
-    SettingsCard {
+    SettingsGroup(R.string.settings_group_access) {
         NavRow(R.drawable.ic_lucide_vibrate, Color(0xFFA35CF0), stringResource(R.string.settings_section_haptics),
             stringResource(R.string.summary_haptics, if (s.haptics) hapticName(s.hapticStrength) else onOff(false), onOff(s.wobble))) { open(Section.HAPTICS) }
         CardDivider()
@@ -262,7 +264,7 @@ private fun Overview(d: LauncherData, isDefault: Boolean, versionName: String, a
         CardDivider()
         NavRow(R.drawable.ic_lucide_shield, Color(0xFF3D5A80), stringResource(R.string.settings_section_permissions), stringResource(R.string.summary_permissions)) { open(Section.PERMISSIONS) }
     }
-    SettingsCard {
+    SettingsGroup(R.string.settings_group_system) {
         NavRow(R.drawable.ic_lucide_house, Color(0xFF2E9C87), stringResource(R.string.settings_section_default),
             stringResource(if (isDefault) R.string.summary_default_yes else R.string.summary_default_no)) { actions.requestDefault() }
         CardDivider()
@@ -271,5 +273,17 @@ private fun Overview(d: LauncherData, isDefault: Boolean, versionName: String, a
         NavRow(R.drawable.ic_lucide_download, Color(0xFF26B597), stringResource(R.string.settings_section_updates), stringResource(if (s.autoUpdateCheck) R.string.summary_updates_auto else R.string.summary_updates_manual)) { open(Section.UPDATES) }
         CardDivider()
         NavRow(R.drawable.ic_lucide_info, Color(0xFF7C8799), stringResource(R.string.settings_section_about), stringResource(R.string.summary_about, versionName)) { open(Section.ABOUT) }
+    }
+}
+
+@Composable
+private fun SettingsGroup(title: Int, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            stringResource(title),
+            modifier = Modifier.padding(start = 4.dp).semantics { heading() },
+            style = SummaryStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = LocalPanelColors.current.content),
+        )
+        SettingsCard(content = content)
     }
 }

@@ -3,6 +3,7 @@ package de.umstieg.launcher.ui.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -50,13 +51,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.umstieg.launcher.R
@@ -88,7 +90,7 @@ fun FolderOverlay(folder: FolderItem, env: GridEnv, onGeometry: (Rect, GridGeome
     val zoom = de.umstieg.launcher.ui.drawer.rememberZoomFrom(vm.folderOrigin)
     fun close() = zoom.close { vm.openFolder(null) }
     val bg = when (settings.folderBackground) {
-        FolderBackground.GLASS -> if (c.dark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.95f)
+        FolderBackground.GLASS -> if (c.dark) Color(0xD91B2738) else Color(0xF5F7FAFC)
         FolderBackground.SOLID -> if (c.dark) Color(0xF2182233) else Color(0xFAF2F4F7)
     }
 
@@ -111,7 +113,7 @@ fun FolderOverlay(folder: FolderItem, env: GridEnv, onGeometry: (Rect, GridGeome
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                     .padding(horizontal = 18.dp, vertical = 22.dp),
             ) {
-                FolderTitle(folder, ink, c.secondary, vm)
+                FolderTitle(folder, ink, c.secondary, vm, onClose = { close() })
                 Spacer(Modifier.height(18.dp))
                 BoxWithConstraints(Modifier.fillMaxWidth().heightIn(max = maxPanel).verticalScroll(rememberScrollState())) {
                     val cellW = maxWidth / columns
@@ -147,21 +149,18 @@ fun FolderOverlay(folder: FolderItem, env: GridEnv, onGeometry: (Rect, GridGeome
                     }
                 }
             }
-            Spacer(Modifier.height(28.dp))
-            Text(
-                stringResource(R.string.folder_rename_hint),
-                style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Tos.Ink2, textAlign = TextAlign.Center),
-            )
         }
     }
 }
 
 @Composable
-private fun FolderTitle(folder: FolderItem, ink: Color, secondary: Color, vm: HomeViewModel) {
-    var editing by remember { mutableStateOf(false) }
+private fun FolderTitle(folder: FolderItem, ink: Color, secondary: Color, vm: HomeViewModel, onClose: () -> Unit) {
+    var editing by remember(folder.folderId) { mutableStateOf(false) }
+    var receivedFocus by remember(folder.folderId) { mutableStateOf(false) }
     var text by remember(folder.folderId) { mutableStateOf(folder.name) }
     val focus = remember { FocusRequester() }
     val renameLabel = stringResource(R.string.folder_rename)
+    val closeLabel = stringResource(R.string.folder_close)
     val titleStyle = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 30.sp, color = ink)
     fun commit() {
         if (editing) {
@@ -169,7 +168,11 @@ private fun FolderTitle(folder: FolderItem, ink: Color, secondary: Color, vm: Ho
             vm.renameFolder(folder.folderId, text)
         }
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         if (editing) {
             BasicTextField(
                 value = text,
@@ -182,7 +185,10 @@ private fun FolderTitle(folder: FolderItem, ink: Color, secondary: Color, vm: Ho
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(focus)
-                    .onFocusChanged { if (!it.isFocused) commit() },
+                    .onFocusChanged {
+                        if (it.isFocused) receivedFocus = true
+                        else if (receivedFocus) commit()
+                    },
             )
             LaunchedEffect(Unit) { focus.requestFocus() }
         } else {
@@ -192,15 +198,27 @@ private fun FolderTitle(folder: FolderItem, ink: Color, secondary: Color, vm: Ho
                     .defaultMinSize(minHeight = 48.dp)
                     .clickable(onClickLabel = renameLabel, role = Role.Button) {
                         text = folder.name
+                        receivedFocus = false
                         editing = true
                     },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(folder.name, style = titleStyle, modifier = Modifier.semantics { heading() })
+                Column(Modifier.weight(1f)) {
+                    Text(folder.name, style = titleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+                    Text(folderCountText(folder.apps.size), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = secondary))
+                }
                 Spacer(Modifier.width(10.dp))
-                Icon(painterResource(R.drawable.ic_lucide_pencil), null, tint = secondary, modifier = Modifier.size(24.dp))
+                Icon(painterResource(R.drawable.ic_lucide_pencil), null, tint = secondary, modifier = Modifier.size(18.dp))
             }
         }
-        Text(folderCountText(folder.apps.size), style = TextStyle(fontFamily = Inter, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = secondary))
+        Box(
+            Modifier.size(48.dp)
+                .glass(Tos.PillShape, LocalPanelColors.current.chip, LocalPanelColors.current.glassLine)
+                .clickable(onClickLabel = closeLabel, role = Role.Button) { commit(); onClose() }
+                .semantics { contentDescription = closeLabel },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(R.drawable.ic_lucide_x), null, tint = ink, modifier = Modifier.size(18.dp))
+        }
     }
 }

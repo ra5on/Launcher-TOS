@@ -33,6 +33,7 @@
     <!-- Ordner -->
     <string name="folder_default_name">Ordner</string>
     <string name="folder_rename_hint">Name antippen zum Umbenennen</string>
+    <string name="folder_close">Ordner schließen</string>
     <string name="folder_rename">Ordner umbenennen</string>
     <string name="folder_description">Ordner %1$s, %2$d Apps</string>
     <plurals name="folder_app_count">
@@ -41,6 +42,12 @@
     </plurals>
 
     <!-- Einstellungen: Übersicht -->
+    <string name="settings_group_home">Startbildschirm</string>
+    <string name="settings_group_appearance">Darstellung</string>
+    <string name="settings_group_controls">Bedienung</string>
+    <string name="settings_group_library">Apps und Widgets</string>
+    <string name="settings_group_access">Bedienungshilfen und Zugriff</string>
+    <string name="settings_group_system">System, Sicherung und Updates</string>
     <string name="settings_title">Einstellungen</string>
     <string name="back">Zurück</string>
     <string name="settings_section_grid">Homescreen &amp; Raster</string>
@@ -170,6 +177,7 @@
 
     <!-- Suche -->
     <string name="search_open">Suche öffnen</string>
+    <string name="home_search_label">Suche</string>
     <string name="search_clear">Suchbegriff löschen</string>
     <string name="search_hits">Treffer</string>
     <string name="search_similar">Ähnlicher Treffer</string>
@@ -224,6 +232,7 @@
 
     <!-- Widgets -->
     <string name="widgets_empty">Noch keine Widgets</string>
+    <string name="widgets_page_heading">Widgets</string>
     <string name="widgets_add">Widget hinzufügen</string>
     <string name="widgets_edit">Bearbeiten</string>
     <string name="widgets_up">Nach oben</string>
@@ -475,7 +484,7 @@
     <string name="setting_edge_split">Oberen Rand teilen</string>
     <string name="setting_edge_split_summary">Links, Mitte und rechts getrennt belegen</string>
     <string name="setting_edge_height">Höhe des oberen Wischbereichs</string>
-    <string name="gestures_search_hint">Keine Geste öffnet die Suche. Die Seitenpunkte werden deshalb immer angezeigt – ein Tipp darauf öffnet die Suche.</string>
+    <string name="gestures_search_hint">Keine Geste öffnet die Suche. Tippe auf die Suche oder auf die sichtbaren Seitenpunkte am Startbildschirm.</string>
     <string name="gestures_system_note">„System-Benachrichtigungen“ und „System-Schnelleinstellungen“ klappen die Leiste von Android auf. Geht das auf einem Gerät nicht, erscheint ein Hinweis.</string>
     <string name="time_now">jetzt</string>
     <string name="time_minutes">vor %1$d Min.</string>

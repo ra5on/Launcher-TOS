@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,6 +39,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -61,6 +65,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -103,40 +108,74 @@ private val SectionStyle = TextStyle(fontFamily = Inter, fontWeight = FontWeight
 fun DrawerPage(vm: HomeViewModel, d: LauncherData, apps: Map<de.umstieg.launcher.core.AppKey, AppInfo>, shape: SuperellipseShape, actions: HomeActions) {
     val list = remember(apps, d.hiddenApps) { visibleApps(d, apps) }
     val view = d.settings.drawerView
-    val viewName = stringResource(
-        when (view) {
-            DrawerView.TILES -> R.string.drawer_view_tiles
-            DrawerView.CATEGORIES -> R.string.drawer_view_categories
-            DrawerView.AZ -> R.string.drawer_view_az
-            DrawerView.GRID -> R.string.drawer_view_grid
-        },
-    )
     Column(Modifier.fillMaxSize().wallpaperScrim().padding(horizontal = 16.dp)) {
+        LibraryHeader(list.size, view) { next -> vm.controller.updateSettings { it.copy(drawerView = next) } }
         FakeSearchField { vm.showOverlay(Overlay.SEARCH) }
-        if (view == DrawerView.TILES) Spacer(Modifier.height(16.dp))
-        if (view != DrawerView.TILES) Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.Bottom) {
-            Text(
-                stringResource(R.string.drawer_title),
-                style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 32.sp, color = Tos.Ink),
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            val switchLabel = stringResource(R.string.drawer_switch_view)
-            Text(
-                pluralStringResource(R.plurals.app_count, list.size, list.size) + " · " + viewName,
-                style = TextStyle(fontFamily = Inter, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Tos.Ink2),
-                modifier = Modifier
-                    .clickable(onClickLabel = switchLabel, role = Role.Button) {
-                        val next = DrawerView.entries[(view.ordinal + 1) % DrawerView.entries.size]
-                        vm.controller.updateSettings { it.copy(drawerView = next) }
-                    }
-                    .padding(8.dp),
-            )
-        }
+        Spacer(Modifier.height(14.dp))
         when (view) {
             DrawerView.TILES -> TileGrid(vm, d, list, shape)
             DrawerView.CATEGORIES -> CategoryList(vm, d, list, shape)
             DrawerView.AZ -> AzList(vm, d, list, shape, Modifier.weight(1f), prefix = {})
             DrawerView.GRID -> AppGrid(vm, d, list, shape)
+        }
+    }
+}
+
+private fun libraryViewName(view: DrawerView): Int = when (view) {
+    DrawerView.TILES -> R.string.drawer_view_tiles
+    DrawerView.CATEGORIES -> R.string.drawer_view_categories
+    DrawerView.AZ -> R.string.drawer_view_az
+    DrawerView.GRID -> R.string.drawer_view_grid
+}
+
+@Composable
+private fun LibraryHeader(total: Int, view: DrawerView, onView: (DrawerView) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val switchLabel = stringResource(R.string.drawer_switch_view)
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.drawer_title),
+                style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 26.sp, color = Tos.Ink),
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                pluralStringResource(R.plurals.app_count, total, total),
+                style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Tos.Ink2),
+            )
+        }
+        Box {
+            Row(
+                Modifier.heightIn(min = 48.dp)
+                    .clip(Tos.PillShape)
+                    .glass(Tos.PillShape, Tos.GlassControl, Tos.GlassLine)
+                    .clickable(onClickLabel = switchLabel, role = Role.Button) { expanded = true }
+                    .padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(libraryViewName(view)),
+                    style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = Tos.Ink),
+                )
+                Icon(painterResource(R.drawable.ic_lucide_chevron_down), null, tint = Tos.Ink, modifier = Modifier.size(16.dp))
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                DrawerView.entries.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(libraryViewName(option))) },
+                        modifier = Modifier.semantics { selected = option == view },
+                        onClick = {
+                            expanded = false
+                            if (view != option) onView(option)
+                        },
+                    )
+                }
+            }
         }
     }
 }

@@ -2,8 +2,8 @@
 
 Ein Homescreen für Menschen, die von einem anderen Smartphone-System zu Android wechseln:
 vertraut, aufgeräumt und einfach zu bedienen, mit eigener Optik. Fast alles ist einstellbar, die
-Standardwerte funktionieren aber ohne Einrichtung. Freie Software (GPLv3), kein Internetzugriff,
-keine Werbung, keine Datenerhebung.
+Standardwerte funktionieren aber ohne Einrichtung. Freie Software (GPLv3), keine Werbung,
+keine Datenerhebung. Netzwerkzugriff ist auf den Update-Abruf von GitHub beschränkt.
 
 **[Download: neueste Version](https://github.com/ra5on/Launcher-TOS/releases/latest)** · Android 8.0 oder neuer
 
@@ -141,9 +141,9 @@ Neue Version: `versionCode`/`versionName` in `app/build.gradle.kts` erhöhen, `C
 `LauncherTOS-X.Y.Z.apk` mit `SHA256SUMS` an das Release hängen. Zertifikat (SHA-256):
 `2142791db9ee6283bbe1b7c05b5205ae96c433e363f4fe78fe71a5486c4a063c`.
 
-Die App hat keine Internet-Berechtigung und sucht deshalb nicht selbst nach Updates. Wer automatisch
-aktualisieren möchte, kann das Repo in einem Update-Werkzeug für GitHub-Releases eintragen
-(z. B. Obtainium).
+Unter **Einstellungen → Updates** kannst du neue Versionen abrufen und die automatische
+Update-Prüfung ausschalten. Alternativ die signierte APK von GitHub herunterladen und über die
+vorhandene Installation installieren. Vorher nicht deinstallieren, damit die lokalen Daten erhalten bleiben.
 
 ## Demo-Apps für Screenshots
 

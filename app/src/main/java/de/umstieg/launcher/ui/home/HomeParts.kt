@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -129,6 +130,32 @@ fun PageIndicator(
                 }
             }
         }
+    }
+}
+
+/** Sichtbarer Einstieg, auch wenn die Seitenanzeige im Ruhezustand ausgeblendet ist. */
+@Composable
+fun HomeSearchControl(onClick: () -> Unit) {
+    val action = stringResource(R.string.search_open)
+    Row(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clip(Tos.PillShape)
+            .clickable(onClickLabel = action, role = Role.Button, onClick = onClick)
+            .padding(vertical = 7.dp)
+            .glass(Tos.PillShape, Tos.GlassControl, Tos.GlassLine)
+            .padding(horizontal = 15.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_lucide_search), contentDescription = null, tint = Tos.Ink, modifier = Modifier.size(16.dp))
+        Text(
+            text = stringResource(R.string.home_search_label),
+            color = Tos.Ink,
+            fontFamily = Inter,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 13.sp,
+        )
     }
 }
 

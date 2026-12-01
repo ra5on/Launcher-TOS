@@ -665,8 +665,8 @@ private fun HomeContent(vm: HomeViewModel, d: LauncherData, isDefault: Boolean, 
             if (homeNow != null) {
                 // Feste Höhe, damit Raster und Pager beim Bearbeiten/Ziehen nicht springen; der Hinweis liegt darüber.
                 Box(Modifier.fillMaxWidth().height(INDICATOR_AREA), contentAlignment = Alignment.Center) {
-                    // Punkte: im Ruhezustand ausgeblendet, beim Blättern sichtbar (bis 1,5 s danach), im
-                    // Bearbeitungsmodus immer; wenn keine Geste die Suche öffnet, ebenfalls immer (Suche per Tipp).
+                    // Punkte beim Blättern und beim Bearbeiten. Wenn sie ausgeblendet sind,
+                    // bleibt die Suche als sichtbare Aktion an derselben Stelle erreichbar.
                     var recentlyScrolled by remember { mutableStateOf(false) }
                     LaunchedEffect(pagerState.isScrollInProgress) {
                         if (pagerState.isScrollInProgress) {
@@ -676,8 +676,7 @@ private fun HomeContent(vm: HomeViewModel, d: LauncherData, isDefault: Boolean, 
                             recentlyScrolled = false
                         }
                     }
-                    val searchByGesture = GestureClassifier.searchReachableByGesture(s)
-                    val dotsShown = editMode || !searchByGesture || when (s.dotsMode) {
+                    val dotsShown = editMode || when (s.dotsMode) {
                         de.umstieg.launcher.core.DotsMode.ALWAYS -> true
                         de.umstieg.launcher.core.DotsMode.SCROLL -> recentlyScrolled
                         de.umstieg.launcher.core.DotsMode.OFF -> false
@@ -688,6 +687,10 @@ private fun HomeContent(vm: HomeViewModel, d: LauncherData, isDefault: Boolean, 
                         label = "dots",
                     )
                     val maxDot = (map.homePages - 1).toFloat()
+                    val dotsTarget = dotsShown && s.indicator != de.umstieg.launcher.core.IndicatorStyle.NONE
+                    if (!editMode && !dotsTarget && dotsAlpha == 0f) {
+                        HomeSearchControl(onClick = { vm.showOverlay(Overlay.SEARCH) })
+                    }
                     if (dotsAlpha > 0f) {
                         PageIndicator(
                             style = s.indicator,

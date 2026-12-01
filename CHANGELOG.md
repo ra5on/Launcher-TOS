@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.3.0 (versionCode 130)
+
+- Sichtbare Suche auf dem Startbildschirm, wenn die Seitenanzeige ausgeblendet ist.
+- App-Übersicht mit direkt auswählbaren Ansichten: Kacheln, Kategorien, A–Z und Raster.
+- Neues Glas-Finish im Dock, klarere Ordneransicht mit Schließen und verlässlicherem Umbenennen.
+- Übersichtliche Einstellungsgruppen und Widget-Aktionen am oberen Seitenrand.
+
 ## 1.2.2 (versionCode 122)
 
 - **Langes Drücken nahm die App eine Reihe darüber auf (seit 1.2.0):** Die Trefferprüfung rechnete mit der

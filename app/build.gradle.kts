@@ -16,8 +16,8 @@ android {
         applicationId = "de.umstieg.launcher"
         minSdk = 26
         targetSdk = 37
-        versionCode = 122
-        versionName = "1.2.2"
+        versionCode = 130
+        versionName = "1.3.0"
     }
     signingConfigs {
         if (releaseKeystore != null && releasePassword != null) {

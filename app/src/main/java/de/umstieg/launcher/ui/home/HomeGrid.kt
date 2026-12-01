@@ -29,7 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.boundsInWindow
@@ -209,7 +211,17 @@ fun Dock(env: GridEnv, layout: HomeLayout, onGeometry: (DockGeometry) -> Unit) {
     val dockDescription = stringResource(R.string.home_dock_description)
     val shape = RoundedCornerShape(percent = (s.dockRounding / 2).coerceIn(0, 50))
     val bg = when (s.dockBackground) {
-        DockBackground.GLASS -> Modifier.glass(shape, Tos.Glass, Tos.GlassLine)
+        DockBackground.GLASS -> {
+            val glass = Tos.Glass
+            val rim = Tos.GlassLine
+            val style = LocalTosStyle.current
+            val fill = if (style.lightWallpaper || style.highContrast) glass else glass.copy(alpha = glass.alpha.coerceAtLeast(0.20f))
+            val top = lerp(fill, Color.White.copy(alpha = fill.alpha), if (style.highContrast) 0f else 0.14f)
+            val bottom = lerp(fill, Color(0xFF0D1722).copy(alpha = fill.alpha), 0.28f)
+            Modifier
+                .background(Brush.verticalGradient(listOf(top, fill, bottom)), shape)
+                .border(1.dp, rim, shape)
+        }
         DockBackground.SOLID -> Modifier.background(Color(0xE6141B27), shape)
         DockBackground.TRANSPARENT -> Modifier
     }

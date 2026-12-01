@@ -70,9 +70,26 @@ fun WidgetPage(vm: HomeViewModel, d: LauncherData, actions: HomeActions) {
     val entries = d.widgetPage
     val shape = RoundedCornerShape(28.dp)
     Column(Modifier.fillMaxSize().wallpaperScrim().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                stringResource(R.string.widgets_page_heading),
+                style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 26.sp, color = Tos.Ink),
+                modifier = Modifier.semantics { heading() },
+            )
+            if (entries.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PillButton(stringResource(R.string.widgets_add), accent = false) { vm.showWidgetPicker(WidgetTarget.Page) }
+                    val label = if (editing) R.string.edit_done else R.string.widgets_edit
+                    PillButton(stringResource(label), accent = editing) { vm.setWidgetEdit(!editing) }
+                }
+            }
+        }
         if (entries.isEmpty()) {
             Column(
-                Modifier.fillMaxWidth().padding(top = 40.dp).glass(shape, Tos.Glass, Tos.GlassLine).padding(24.dp),
+                Modifier.fillMaxWidth().glass(shape, Tos.Glass, Tos.GlassLine).padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(painterResource(R.drawable.ic_lucide_layout_dashboard), null, tint = Tos.Ink2, modifier = Modifier.size(36.dp))
@@ -106,17 +123,6 @@ fun WidgetPage(vm: HomeViewModel, d: LauncherData, actions: HomeActions) {
                             SmallAction(R.drawable.ic_lucide_trash_2, stringResource(R.string.widget_remove)) { vm.controller.updateWidgetPage { WidgetOps.remove(it, e.widgetId) } }
                         }
                     }
-                }
-            }
-        }
-        if (entries.isNotEmpty()) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.Center) {
-                if (editing) {
-                    PillButton("+ " + stringResource(R.string.widgets_add), accent = false) { vm.showWidgetPicker(WidgetTarget.Page) }
-                    Spacer(Modifier.width(10.dp))
-                    PillButton(stringResource(R.string.edit_done), accent = true) { vm.setWidgetEdit(false) }
-                } else {
-                    PillButton(stringResource(R.string.widgets_edit), accent = false) { vm.setWidgetEdit(true) }
                 }
             }
         }

@@ -22,7 +22,7 @@ Vollständiger Einstellungs-Katalog: `docs/EINSTELLUNGEN.md` (Phase 1 = Einträg
 - Symbole: Lucide (ISC) als VectorDrawable/ImageVector; SVGs liegen in
   `design/assets/icons/`, weitere von
   https://cdn.jsdelivr.net/npm/lucide-static@0.460.0/icons/<name>.svg. Lizenz beilegen.
-- Keine Werbung, kein Tracking, KEINE INTERNET-Berechtigung (im gemergten Manifest prüfen).
+- Keine Werbung, kein Tracking. Seit v1.1 ist der Netzwerkzugriff auf den optionalen GitHub-Updater begrenzt.
 - Eigenes App-Icon (Adaptive Icon, eigenes Motiv, z. B. 2×2-Raster aus Rundquadraten in Mint auf Dunkelblau).
 
 ## Technik
