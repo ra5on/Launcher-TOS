@@ -49,6 +49,8 @@ object Tos {
     val GlassStrong = Color.White.copy(alpha = 0.20f)
     /** Dunkles Glas für Bedienelemente über hellen Hintergründen (Kontrast). */
     val GlassControl = Color(0xFF0E121A).copy(alpha = 0.55f)
+    /** Überschriften bleiben auch über hellen Bereichen eines dunklen Wallpaper lesbar. */
+    val GlassHeader = Color(0xC40E121A)
     val GlassDark = Color(0xFF0E121A).copy(alpha = 0.38f)
     val GlassLine: Color
         @Composable @ReadOnlyComposable

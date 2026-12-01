@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -71,7 +72,9 @@ fun WidgetPage(vm: HomeViewModel, d: LauncherData, actions: HomeActions) {
     val shape = RoundedCornerShape(28.dp)
     Column(Modifier.fillMaxSize().wallpaperScrim().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(
-            Modifier.fillMaxWidth().padding(top = 8.dp),
+            Modifier.fillMaxWidth().padding(top = 8.dp)
+                .glass(Tos.CardShape, Tos.GlassHeader, Tos.GlassLine)
+                .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
@@ -80,7 +83,11 @@ fun WidgetPage(vm: HomeViewModel, d: LauncherData, actions: HomeActions) {
                 modifier = Modifier.semantics { heading() },
             )
             if (entries.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     PillButton(stringResource(R.string.widgets_add), accent = false) { vm.showWidgetPicker(WidgetTarget.Page) }
                     val label = if (editing) R.string.edit_done else R.string.widgets_edit
                     PillButton(stringResource(label), accent = editing) { vm.setWidgetEdit(!editing) }

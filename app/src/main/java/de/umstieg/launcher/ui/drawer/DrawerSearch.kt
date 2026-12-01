@@ -133,7 +133,9 @@ private fun LibraryHeader(total: Int, view: DrawerView, onView: (DrawerView) -> 
     var expanded by remember { mutableStateOf(false) }
     val switchLabel = stringResource(R.string.drawer_switch_view)
     Row(
-        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp),
+        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp)
+            .glass(Tos.CardShape, Tos.GlassHeader, Tos.GlassLine)
+            .padding(start = 16.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
