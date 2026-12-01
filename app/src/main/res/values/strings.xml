@@ -71,7 +71,7 @@
     <string name="summary_default_yes">Launcher TOS ist der Standard-Launcher</string>
     <string name="summary_default_no">Noch nicht festgelegt</string>
     <string name="summary_backup">Exportieren · Importieren · Zurücksetzen</string>
-    <string name="summary_about">Version %1$s · kein Internet</string>
+    <string name="summary_about">Version %1$s · Datenschutz und Lizenzen</string>
     <string name="on">An</string>
     <string name="off">Aus</string>
     <string name="percent_value">%1$d %%</string>
@@ -360,7 +360,7 @@
     <string name="summary_badges_no_access">Kein Zugriff – antippen zum Erklären</string>
     <string name="summary_quick">%1$d Seiten · %2$d Elemente</string>
     <string name="summary_search">Tippfehler, Rechner, Verlauf</string>
-    <string name="summary_permissions">Jede Berechtigung erklärt · kein Internet</string>
+    <string name="summary_permissions">Optionale Zugriffe erklärt</string>
     <string name="setting_vertical_padding">Abstand oben und unten</string>
     <string name="setting_page_count">Seitenanzahl</string>
     <string name="page_count_auto">Automatisch</string>
@@ -523,7 +523,7 @@
     <string name="updates_changelog">Neu in dieser Version</string>
     <string name="setting_auto_update">Automatisch prüfen</string>
     <string name="setting_auto_update_summary">Einmal pro Woche beim Öffnen; ein Hinweis erscheint, wenn es etwas Neues gibt</string>
-    <string name="updates_privacy">Die einzige Internetverbindung von Launcher TOS: eine Anfrage an GitHub nach der neuesten Version. Es werden keine Daten gesendet.</string>
+    <string name="updates_privacy">Launcher TOS verbindet sich selbst nur für Updates mit GitHub. Suchverlauf, Layout und andere App-Daten bleiben auf diesem Gerät.</string>
     <string name="update_card">Update %1$s verfügbar</string>
 
     <string name="perm_internet_title">Internet (nur Updates)</string>
@@ -554,7 +554,7 @@
     <string name="setup_write_title">Helligkeit und Drehsperre</string>
     <string name="setup_write_text">Damit Helligkeit und Drehsperre im Schnellzugriff direkt funktionieren.</string>
     <string name="setup_updates_title">Updates automatisch prüfen?</string>
-    <string name="setup_updates_text">Einmal pro Woche fragt Launcher TOS bei GitHub nach einer neuen Version. Das ist die einzige Internetverbindung.</string>
+    <string name="setup_updates_text">Launcher TOS kann einmal pro Woche bei GitHub nach einer neuen Version suchen. Automatische Prüfungen lassen sich jederzeit abschalten.</string>
     <string name="setup_updates_yes">Ja, wöchentlich prüfen</string>
     <string name="setup_updates_no">Nein, nicht prüfen</string>
     <string name="setup_install_title">Updates installieren dürfen</string>
