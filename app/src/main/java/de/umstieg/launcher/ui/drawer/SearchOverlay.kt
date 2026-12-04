@@ -37,14 +37,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -140,6 +147,20 @@ fun SearchOverlay(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppInfo>
         openUri(SearchExtras.webSearchUrl(s.searchEngine, query))
     }
     LaunchedEffect(Unit) { if (s.searchKeyboard) runCatching { focus.requestFocus() } }
+    val keyboard by rememberUpdatedState(LocalSoftwareKeyboardController.current)
+    val focusManager by rememberUpdatedState(LocalFocusManager.current)
+    val dismissKeyboard = remember {
+        { keyboard?.hide(); focusManager.clearFocus() }
+    }
+    // Bei Eingaben springt die Trefferliste nach oben. Dabei den Fokus behalten.
+    val hideKeyboardOnScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y != 0f) dismissKeyboard()
+                return Offset.Zero
+            }
+        }
+    }
     val searchHint = stringResource(R.string.drawer_search_hint)
 
     fun open(app: AppInfo) {
@@ -368,8 +389,8 @@ fun SearchOverlay(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppInfo>
             }
             item(key = "azHeader") { SectionHeader(stringResource(R.string.search_all_apps), stringResource(R.string.drawer_view_az)) }
         }
-        Box(Modifier.weight(1f)) {
-            AzList(vm, d, list, shape, Modifier.fillMaxSize(), query, { app, _ -> open(app) }, prefixCount, prefix)
+        Box(Modifier.weight(1f).nestedScroll(hideKeyboardOnScroll)) {
+            AzList(vm, d, list, shape, Modifier.fillMaxSize(), query, { app, _ -> open(app) }, prefixCount, dismissKeyboard, prefix)
         }
     }
 }
