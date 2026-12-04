@@ -1,0 +1,33 @@
+<resources>
+    <string name="extras_installed">Version %1$s installed</string>
+    <string name="extras_not_installed">Extras is not installed.</string>
+    <string name="extras_versions">%1$s · Version %2$s available</string>
+    <string name="extras_up_to_date">Extras is up to date.</string>
+    <string name="install_pending">Installing. Confirm if Android asks you to.</string>
+    <string name="release_unavailable">The latest GitHub release has no matching installer with a checksum.</string>
+    <string name="update_package_mismatch">The package name or version does not match. The APK was discarded.</string>
+    <string name="install_blocked">Android blocked the installation. Please check the system message.</string>
+    <string name="extras_purpose">Launcher TOS Extras adds swipe gestures, screen locking, notifications, badges and media controls. The add-on has no internet access. The launcher also works without it.</string>
+    <string name="extras_install_summary">Download the add-on from GitHub, verify and install it. Then choose each permission separately.</string>
+    <string name="extras_untrusted">The signature does not match the launcher. The connection is blocked. Do not grant this app any permissions.</string>
+    <string name="extras_incompatible">This version of Extras is incompatible. Check for updates to the launcher and Extras.</string>
+    <string name="extras_disconnected">No connection to the add-on.</string>
+    <string name="extras_reconnect">Reconnect</string>
+    <string name="extras_choose">Connected. Choose the permissions you want below.</string>
+    <string name="extras_operational">Extras is connected.</string>
+    <string name="extras_service_waiting">Allowed. Android has not connected the service yet.</string>
+    <string name="extras_retry">Retry</string>
+    <string name="extras_update">Update Extras</string>
+    <string name="extras_optional_access">Both permissions are optional. You can skip either step and return here later.</string>
+    <string name="extras_edge_grant">Allow swipe gestures</string>
+    <string name="extras_edge_manage">Manage accessibility access</string>
+    <string name="extras_edge_description">Choose Launcher TOS Extras under Accessibility. Android warns about full control. The service detects swipes on the edge strips and can lock the screen. It cannot read window contents.</string>
+    <string name="extras_listener_grant">Allow notification access</string>
+    <string name="extras_listener_manage">Manage notification access</string>
+    <string name="extras_listener_description">Extras can read and dismiss notifications, including private messages. The launcher receives this data and media sessions locally to display them and provide controls.</string>
+    <string name="extras_restricted_help">Does Android report a restricted setting? Check the app and its source. Only if you trust the app, you can choose “Allow restricted settings” in the ⋮ menu on the App info page, if Android offers this option. Then reopen the permission you want.</string>
+    <string name="extras_app_info">Open App info for Launcher TOS Extras</string>
+    <string name="extras_install_help">If installation fails, check the Android message. Play Protect or developer verification may prevent installation. Keep device protection on and report any block to the publisher. You can keep using the launcher.</string>
+    <string name="extras_remove">Remove Extras</string>
+    <string name="extras_remove_summary">Android asks before uninstalling. Your launcher settings are kept.</string>
+</resources>
