@@ -6,8 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.umstieg.launcher.R
 import de.umstieg.launcher.core.UpdateTarget
@@ -27,7 +25,6 @@ fun ExtrasPage(p: PageEnv) {
     val state = states.getValue(target)
     val scope = rememberCoroutineScope()
     val install = installAction(p, target)
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { gateway.refresh() }
 
     val offered = state.offeredRelease()?.takeIf { it.version.code > extras.versionCode }
     val busy = state.installing || state == UpdateState.Checking
@@ -65,10 +62,19 @@ fun ExtrasPage(p: PageEnv) {
             if (!busy) {
                 CardDivider()
                 when {
-                    state is UpdateState.Failed -> ActionRow(stringResource(R.string.extras_retry), color = Tos.Accent) {
-                        if (extras.installed && state.release == null) p.vm.checkForUpdate() else activate()
+                    state is UpdateState.Failed && state.release != null -> ActionRow(
+                        stringResource(R.string.extras_retry),
+                        stringResource(R.string.extras_install_summary),
+                        color = Tos.Accent,
+                        onClick = activate,
+                    )
+                    !extras.installed -> {
+                        SwitchRow(stringResource(R.string.extras_activate), stringResource(R.string.extras_install_summary), false) { activate() }
+                        if (state is UpdateState.Failed) {
+                            ActionRow(stringResource(R.string.extras_retry), stringResource(R.string.updates_check_now_summary)) { p.vm.checkForUpdate() }
+                        }
                     }
-                    !extras.installed -> SwitchRow(stringResource(R.string.extras_activate), stringResource(R.string.extras_install_summary), false) { activate() }
+                    state is UpdateState.Failed -> ActionRow(stringResource(R.string.extras_retry), stringResource(R.string.updates_check_now_summary)) { p.vm.checkForUpdate() }
                     offered != null -> ActionRow(stringResource(R.string.extras_update), stringResource(R.string.updates_install_summary), color = Tos.Accent) { install(offered) }
                     else -> ActionRow(stringResource(R.string.updates_check_now), stringResource(R.string.updates_check_now_summary)) { p.vm.checkForUpdate() }
                 }
