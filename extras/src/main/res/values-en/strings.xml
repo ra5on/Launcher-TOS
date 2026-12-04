@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Launcher TOS Extras</string>
+    <string name="a11y_service_label">Launcher TOS Extras · System-wide gestures</string>
+    <string name="a11y_service_summary">Swipe from the status bar to open Launcher TOS panels.</string>
+    <string name="a11y_service_description">Places narrow, invisible strips on the left and right of the status bar. Swipe down there for Launcher TOS notifications or quick controls, optionally in other apps. The center stays available to Android. The service reads no screen content or typed input. It uses window changes only to identify the foreground app for the Home only option. It can also open the Android panel or lock the screen.</string>
+</resources>

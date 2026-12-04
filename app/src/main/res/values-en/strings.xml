@@ -642,9 +642,6 @@
     <string name="notifications_app_settings">Notifications for this app…</string>
     <string name="notifications_reply_hint">Reply…</string>
     <string name="notifications_send">Send</string>
-    <string name="a11y_service_label">Launcher TOS · System-wide gestures</string>
-    <string name="a11y_service_summary">Swipe from the status bar to open Launcher TOS panels.</string>
-    <string name="a11y_service_description">Places narrow, invisible strips on the left and right of the status bar. Swipe down there for Launcher TOS notifications or quick controls, optionally in other apps. The center stays available to Android. The service reads no screen content or typed input. It uses window changes only to identify the foreground app for the Home only option. It can also open the Android panel or lock the screen.</string>
     <string name="action_lock_screen">Lock screen</string>
     <string name="gestures_summary">Left · %1$s    Right · %2$s</string>
     <string name="gestures_tap_zone">Tap an area to choose an action</string>

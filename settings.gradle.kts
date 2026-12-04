@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "LauncherTOS"
-include(":app", ":demoapps")
+include(":app", ":extras", ":extras-api", ":demoapps")

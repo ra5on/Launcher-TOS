@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Launcher TOS Extras</string>
+    <string name="a11y_service_label">Launcher TOS Extras · Systemweite Wischgesten</string>
+    <string name="a11y_service_summary">Wisch von ganz oben (auf der Statusleiste) öffnet die Panels von Launcher TOS.</string>
+    <string name="a11y_service_description">Legt schmale, unsichtbare Streifen auf den linken und rechten Teil der Statusleiste. Ein Wisch nach unten dort öffnet die eigenen Benachrichtigungen bzw. den Schnellzugriff von Launcher TOS, auf Wunsch auch in anderen Apps. Die Mitte bleibt für Android frei. Der Dienst liest keine Bildschirminhalte und keine Eingaben. Von Fensterwechseln wertet er nur aus, welche App gerade im Vordergrund ist (für „nur auf dem Homescreen“). Optional kann er die Android-Leiste öffnen und den Bildschirm sperren.</string>
+</resources>
