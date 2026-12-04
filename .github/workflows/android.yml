@@ -86,8 +86,10 @@ jobs:
           script: |
             adb install app-debug.apk
             adb install extras-debug.apk
+            adb shell appops set de.umstieg.launcher REQUEST_INSTALL_PACKAGES allow
             adb install app-debug-androidTest.apk
             adb shell am instrument -w -e deviceTests true de.umstieg.launcher.test/androidx.test.runner.AndroidJUnitRunner | tee results
+            adb shell appops set de.umstieg.launcher REQUEST_INSTALL_PACKAGES default
             grep -Eq '^OK \([1-9][0-9]* tests?\)' results
             adb uninstall de.umstieg.launcher.test
             adb uninstall de.umstieg.launcher.extras

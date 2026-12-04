@@ -176,7 +176,10 @@ dort Berechtigungen, Helligkeit, Lautstärke und „Nicht stören“.
 ```sh
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb install -r extras/build/outputs/apk/debug/extras-debug.apk
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell appops set de.umstieg.launcher REQUEST_INSTALL_PACKAGES allow
 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.deviceTests=true
+adb shell appops set de.umstieg.launcher REQUEST_INSTALL_PACKAGES default
 ```
 
 ## Veröffentlichen auf GitHub

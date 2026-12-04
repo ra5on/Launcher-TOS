@@ -44,10 +44,8 @@ class UpdateDeviceTest {
         val scope = CoroutineScope(Dispatchers.IO)
         val updater = Updater(ctx, scope)
         val before = pm.packageInstaller.mySessions.map { it.sessionId }.toSet()
-        val hadPermission = updater.canInstall()
         try {
-            if (!hadPermission) shell("appops set ${ctx.packageName} REQUEST_INSTALL_PACKAGES allow")
-            assertTrue(updater.canInstall())
+            assertTrue("On the test emulator, allow REQUEST_INSTALL_PACKAGES before starting instrumentation", updater.canInstall())
 
             suspend fun reject(payload: ByteArray, checksum: String, requested: AppVersion, expected: UpdateState.Reason) {
                 ServerSocket(0, 2, InetAddress.getByName("127.0.0.1")).use { server ->
@@ -85,7 +83,6 @@ class UpdateDeviceTest {
             assertEquals(before, pm.packageInstaller.mySessions.map { it.sessionId }.toSet())
         } finally {
             scope.cancel()
-            if (!hadPermission) shell("appops set ${ctx.packageName} REQUEST_INSTALL_PACKAGES default")
         }
     }
 }
