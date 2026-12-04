@@ -23,6 +23,8 @@ import kotlinx.coroutines.withContext
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
     private val controller = (application as TosApplication).controller
     val data = controller.data
+    val extras = controller.extras
+    val updater = controller.updater
     val icons = controller.icons
     val weeklyBackup = controller.weeklyBackup
 
@@ -64,36 +66,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     // ---------- Eingeschränkte Einstellungen ----------
     private val help = controller.permissions
-    fun markListenerAttempt() = help.markAttempt(de.umstieg.launcher.data.PermissionHelp.Kind.LISTENER)
-    fun showRestrictedHelp(granted: Boolean) = help.showRestrictedHelp(de.umstieg.launcher.data.PermissionHelp.Kind.LISTENER, granted)
-    fun markAppInfoOpened() {
-        help.appInfoOpenedFor = de.umstieg.launcher.data.PermissionHelp.Kind.LISTENER
-    }
-    fun appDetailsIntent() = help.appDetailsIntent()
-    fun restricted() = help.restricted()
+    fun appDetailsIntent() = help.appDetailsIntent(de.umstieg.launcher.extras.api.ExtrasApi.EXTRAS_PACKAGE)
+    fun restricted() = help.restricted(extras.state.value)
+    fun edgeAccessIntent() = android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
 
-    /** Zurück aus der App-Info: direkt weiter zur Listener-Einstellung (einmal). */
-    fun afterAppInfo(context: android.content.Context) {
-        if (help.appInfoOpenedFor == null) return
-        help.appInfoOpenedFor = null
-        // Erst weiter, wenn die Freigabe erteilt ist (oder nicht prüfbar) – sonst käme „Zugriff verweigert“.
-        if (!de.umstieg.launcher.data.NotificationCenter.isPermissionGranted(context) && (!help.restricted() || help.restrictedAllowed() == null)) {
-            controller.system.start(context, controller.system.listenerSettingsIntent())
-        }
-    }
-
-    /**
-     * „Zugriff erlauben“ für Benachrichtigungen: bei „Eingeschränkten Einstellungen“ zuerst die App-Info
-     * (Schritt 1), sonst direkt die Listener-Einstellung.
-     */
     fun listenerAccessIntent(): android.content.Intent {
-        markListenerAttempt()
-        return if (help.restricted()) {
-            markAppInfoOpened()
-            help.appDetailsIntent()
-        } else {
-            controller.system.listenerSettingsIntent()
-        }
+        help.markAttempt(de.umstieg.launcher.data.PermissionHelp.Kind.LISTENER)
+        return controller.system.listenerSettingsIntent()
     }
 
     /** Einrichtung zurücksetzen; sie erscheint beim nächsten Homescreen. */

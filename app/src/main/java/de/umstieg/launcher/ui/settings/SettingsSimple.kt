@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.umstieg.launcher.R
 import de.umstieg.launcher.core.Gesture
 import de.umstieg.launcher.core.GestureAction
@@ -176,7 +177,8 @@ private enum class Choice { COLUMNS, SIZE, WIDGETS, DRAWER, EDGE, MIDDLE, THEME 
 /** Einstellungen „Einfach“: die wichtigsten Punkte in Alltagssprache, je mit einem erklärenden Satz. */
 @Composable
 fun SimpleOverview(d: LauncherData, vm: SettingsViewModel, actions: SettingsActions, open: (Section) -> Unit) {
-    val s = d.settings
+    val extras by vm.extras.state.collectAsStateWithLifecycle()
+    val s = GestureClassifier.visibleSettings(d.settings, extras.ready, extras.a11yConnected)
     var choice by remember { mutableStateOf<Choice?>(null) }
     val sideName: @Composable (PageSide) -> String = {
         stringResource(
@@ -227,13 +229,23 @@ fun SimpleOverview(d: LauncherData, vm: SettingsViewModel, actions: SettingsActi
         CardDivider()
         SimpleRow(stringResource(R.string.simple_glass), stringResource(R.string.simple_glass_info), stringResource(R.string.percent_value, 100 - s.glassTint)) { open(Section.GLASS) }
         CardDivider()
-        SwitchRow(stringResource(R.string.simple_badges), stringResource(R.string.simple_badges_info), s.badgesEnabled) { v -> vm.update { it.copy(badgesEnabled = v) } }
-        CardDivider()
+        if (extras.ready) {
+            if (extras.listenerEnabled) {
+                SwitchRow(stringResource(R.string.simple_badges), stringResource(R.string.simple_badges_info), s.badgesEnabled) { v ->
+                    vm.update { it.copy(badgesEnabled = v) }
+                }
+            } else {
+                SimpleRow(stringResource(R.string.simple_badges), stringResource(R.string.listener_allow), null) { open(Section.EXTRAS) }
+            }
+            CardDivider()
+        }
         SwitchRow(stringResource(R.string.setting_search_keyboard), stringResource(R.string.simple_keyboard_info), s.searchKeyboard) { v -> vm.update { it.copy(searchKeyboard = v) } }
     }
     Header(stringResource(R.string.simple_section_more))
     SettingsCard {
         SimpleRow(stringResource(R.string.settings_section_updates), stringResource(R.string.simple_updates_info), stringResource(if (s.autoUpdateCheck) R.string.on else R.string.off)) { open(Section.UPDATES) }
+        CardDivider()
+        SimpleRow(stringResource(R.string.settings_section_extras), stringResource(R.string.extras_summary), null) { open(Section.EXTRAS) }
         CardDivider()
         SimpleRow(stringResource(R.string.setup_restart), stringResource(R.string.setup_restart_summary), null) { actions.restartSetup() }
     }
@@ -253,7 +265,8 @@ fun SimpleOverview(d: LauncherData, vm: SettingsViewModel, actions: SettingsActi
         }
         Choice.MIDDLE -> ChoiceDialog(
             stringResource(R.string.simple_middle),
-            listOf(GestureAction.SEARCH, GestureAction.SYSTEM_NOTIFICATIONS, GestureAction.NOTIFICATIONS, GestureAction.APP_DRAWER, GestureAction.NOTHING).map { it to actionName(it) },
+            listOf(GestureAction.SEARCH, GestureAction.SYSTEM_NOTIFICATIONS, GestureAction.NOTIFICATIONS, GestureAction.APP_DRAWER, GestureAction.NOTHING)
+                .filter { extras.ready || it != GestureAction.NOTIFICATIONS }.map { it to actionName(it) },
             GestureClassifier.binding(s, Gesture.SWIPE_DOWN).action, dismiss,
         ) { v -> vm.update { GesturePresets.withGesture(it, Gesture.SWIPE_DOWN, GestureBinding(v)) } }
         Choice.THEME -> ChoiceDialog(stringResource(R.string.simple_theme), ThemeMode.entries.map { it to stringResource(themeName(it)) }, s.theme, dismiss) { v -> vm.update { it.copy(theme = v) } }

@@ -108,7 +108,8 @@ fun OverlayHost(
     val stiffness = 380f * style.motionScale.coerceIn(0.5f, 2f)
     val peek by vm.peek.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    Overlay.entries.filter { it != Overlay.NONE }.forEach { o ->
+    val extras by vm.extras.state.collectAsStateWithLifecycle()
+    Overlay.entries.filter { it != Overlay.NONE && (it != Overlay.NOTIFICATIONS || extras.ready) }.forEach { o ->
         val anim = remember(o) { Animatable(0f) }
         val open = overlay == o
         val peekValue = peek?.takeIf { it.first == o }?.second
@@ -213,6 +214,7 @@ fun AppMenuSheet(vm: HomeViewModel, d: LauncherData, app: AppInfo, actions: Home
     val c = LocalPanelColors.current
     val placed = remember(d.layout) { LayoutOps.placedApps(d.layout) }
     val hidden = app.key in d.hiddenApps
+    val extras by vm.extras.state.collectAsStateWithLifecycle()
     val badgeOff = app.key.packageName in d.badgeDisabled
     fun close() = vm.showMenu(null)
     var pickCategory by remember { mutableStateOf(false) }
@@ -271,7 +273,7 @@ fun AppMenuSheet(vm: HomeViewModel, d: LauncherData, app: AppInfo, actions: Home
             MenuRow(R.drawable.ic_lucide_square_pen, stringResource(R.string.menu_customize)) { close(); vm.showCustomize(app) }
             MenuRow(R.drawable.ic_lucide_info, stringResource(R.string.menu_app_info)) { vm.controller.apps.showAppDetails(app, null); close() }
             MenuRow(R.drawable.ic_lucide_tag, stringResource(R.string.menu_change_category)) { pickCategory = true }
-            MenuRow(if (badgeOff) R.drawable.ic_lucide_bell else R.drawable.ic_lucide_bell_off, stringResource(if (badgeOff) R.string.menu_badge_on else R.string.menu_badge_off)) {
+            if (extras.ready && extras.listenerEnabled) MenuRow(if (badgeOff) R.drawable.ic_lucide_bell else R.drawable.ic_lucide_bell_off, stringResource(if (badgeOff) R.string.menu_badge_on else R.string.menu_badge_off)) {
                 vm.controller.setBadgeDisabled(app.key.packageName, !badgeOff); close()
             }
             MenuRow(R.drawable.ic_lucide_eye_off, stringResource(if (hidden) R.string.menu_unhide else R.string.menu_hide)) {
@@ -304,6 +306,7 @@ fun CustomizeDialog(vm: HomeViewModel, d: LauncherData, app: AppInfo) {
     val current = d.appOverrides[app.key.id]
     var name by remember(app.key) { mutableStateOf(current?.label ?: "") }
     var mono by remember(app.key) { mutableStateOf(current?.monochrome ?: false) }
+    val extras by vm.extras.state.collectAsStateWithLifecycle()
     var badge by remember(app.key) { mutableStateOf(app.key.packageName !in d.badgeDisabled) }
     AlertDialog(
         onDismissRequest = { vm.showCustomize(null) },
@@ -323,13 +326,13 @@ fun CustomizeDialog(vm: HomeViewModel, d: LauncherData, app: AppInfo) {
                     stringResource(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) R.string.customize_mono_summary else R.string.customize_mono_unsupported),
                     mono,
                 ) { mono = it }
-                SwitchRow(stringResource(R.string.customize_badge), null, badge) { badge = it }
+                if (extras.ready && extras.listenerEnabled) SwitchRow(stringResource(R.string.customize_badge), null, badge) { badge = it }
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 vm.controller.setOverride(app.key, name, mono)
-                vm.controller.setBadgeDisabled(app.key.packageName, !badge)
+                if (extras.ready && extras.listenerEnabled) vm.controller.setBadgeDisabled(app.key.packageName, !badge)
                 vm.showCustomize(null)
             }) { Text(stringResource(R.string.save)) }
         },

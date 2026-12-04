@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.umstieg.launcher.R
 import de.umstieg.launcher.core.AppKey
 import de.umstieg.launcher.core.Calculator
@@ -98,8 +99,9 @@ fun SearchOverlay(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppInfo>
         if (query.isBlank()) emptyList() else FuzzySearch.rank(list, { it.label }, query, s.searchFuzziness) { recentBoost[it.key] ?: 0 }
     }
     val calc = remember(query, s.searchCalculator) { if (s.searchCalculator) Calculator.evaluate(query) else null }
-    val settingTitles = SettingsIndex.entries.map { it to stringResource(it.title) }
-    val settingHits = remember(query, s.searchSettings) {
+    val extras by vm.extras.state.collectAsStateWithLifecycle()
+    val settingTitles = SettingsIndex.available(extras.ready).map { it to stringResource(it.title) }
+    val settingHits = remember(query, s.searchSettings, s.searchFuzziness, settingTitles) {
         if (!s.searchSettings || query.trim().length < 2) emptyList() else FuzzySearch.rank(settingTitles, { it.second }, query, s.searchFuzziness).distinctBy { it.item.second }.take(4)
     }
     // Weitere Quellen: Kurzbefehle einmal laden; Kontakte/Dateien je Eingabe im Hintergrund.

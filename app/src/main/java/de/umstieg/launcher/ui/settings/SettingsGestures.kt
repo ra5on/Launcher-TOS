@@ -36,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,8 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.umstieg.launcher.R
 import de.umstieg.launcher.core.Gesture
 import de.umstieg.launcher.core.GestureAction
@@ -58,7 +56,6 @@ import de.umstieg.launcher.core.GestureClassifier
 import de.umstieg.launcher.core.GesturePreset
 import de.umstieg.launcher.core.GesturePresets
 import de.umstieg.launcher.core.LauncherSettings
-import de.umstieg.launcher.data.EdgeGestureService
 import de.umstieg.launcher.ui.theme.Inter
 import de.umstieg.launcher.ui.theme.LocalPanelColors
 import de.umstieg.launcher.ui.theme.Tos
@@ -123,15 +120,13 @@ fun edgeSummary(s: LauncherSettings): String {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GesturesPage(p: PageEnv) {
-    val s = p.s
+    val extras by p.vm.extras.state.collectAsStateWithLifecycle()
+    val serviceOn = extras.ready && extras.a11yConnected
+    val supportsLock = android.os.Build.VERSION.SDK_INT >= 28
+    val s = GestureClassifier.visibleSettings(p.s, extras.ready, serviceOn && supportsLock)
     val c = LocalPanelColors.current
-    val context = LocalContext.current
     var zone by remember { mutableStateOf<Gesture?>(null) }
     var pickApp by remember { mutableStateOf<Gesture?>(null) }
-    var serviceHelp by remember { mutableStateOf(false) }
-    var tick by remember { mutableIntStateOf(0) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
-    val serviceOn = remember(tick) { EdgeGestureService.isEnabled(context) }
     // Live-Vorschau der Regler.
     var left by remember(s.swipeZoneLeft) { mutableIntStateOf(s.swipeZoneLeft) }
     var right by remember(s.swipeZoneRight) { mutableIntStateOf(s.swipeZoneRight) }
@@ -183,14 +178,15 @@ fun GesturesPage(p: PageEnv) {
             onPreview = { height = it }, onCommit = { v -> p.set { it.copy(edgeHeightPercent = v) } }, stepSize = 5)
     }
 
-    // Bedienungshilfe: Wische direkt auf der Statusleiste, auch in anderen Apps.
-    SettingsCard {
-        SwitchRow(stringResource(R.string.setting_system_gestures), stringResource(R.string.setting_system_gestures_summary), s.systemGestures && serviceOn) { v ->
-            p.set { it.copy(systemGestures = v) }
-            if (v && !serviceOn) serviceHelp = true
+    if (extras.ready && !serviceOn) SettingsCard {
+        ActionRow(stringResource(R.string.setting_system_gestures), stringResource(R.string.system_gestures_enable)) {
+            p.set { it.copy(systemGestures = true) }
+            p.open(Section.EXTRAS)
         }
-        if (s.systemGestures && !serviceOn) {
-            ActionRow(stringResource(R.string.system_gestures_enable), stringResource(R.string.system_gestures_enable_summary)) { serviceHelp = true }
+    }
+    if (serviceOn) SettingsCard {
+        SwitchRow(stringResource(R.string.setting_system_gestures), stringResource(R.string.setting_system_gestures_summary), s.systemGestures) { v ->
+            p.set { it.copy(systemGestures = v) }
         }
         if (s.systemGestures) {
             CardDivider()
@@ -221,17 +217,25 @@ fun GesturesPage(p: PageEnv) {
                 Text(gestureName(g), style = TitleStyle.copy(color = c.content, fontSize = 20.sp, fontWeight = FontWeight.Bold))
                 Text(stringResource(R.string.gestures_pick_question), style = SummaryStyle.copy(color = c.secondary))
                 val current = GestureClassifier.binding(s, g).action
-                GestureAction.entries.forEach { a ->
+                GestureAction.entries.filter { action ->
+                    when (action) {
+                        GestureAction.LOCK_SCREEN -> extras.ready && supportsLock
+                        GestureAction.NOTIFICATIONS -> extras.ready
+                        else -> true
+                    }
+                }.forEach { a ->
                     val needsService = a == GestureAction.LOCK_SCREEN && !serviceOn
                     OptionCard(
                         icon = actionIcon(a),
                         title = actionName(a),
                         info = if (needsService) stringResource(R.string.action_needs_service) else actionInfo(a),
                         selected = a == current,
-                        enabled = !needsService,
                         preview = { ActionPreview(a) },
                     ) {
-                        if (a == GestureAction.OPEN_APP) pickApp = g else p.set { GesturePresets.withGesture(it, g, GestureBinding(a)) }
+                        if (a == GestureAction.OPEN_APP) pickApp = g else {
+                            p.set { GesturePresets.withGesture(it, g, GestureBinding(a)) }
+                            if (needsService) p.open(Section.EXTRAS)
+                        }
                         zone = null
                     }
                 }
@@ -253,22 +257,6 @@ fun GesturesPage(p: PageEnv) {
                 }
             },
             confirmButton = { TextButton(onClick = { pickApp = null }) { Text(stringResource(R.string.cancel)) } },
-        )
-    }
-    if (serviceHelp) {
-        // Auch hier gelten „Eingeschränkte Einstellungen“: dann erst App-Info, danach Bedienungshilfen.
-        val restricted = p.vm.restricted()
-        AlertDialog(
-            onDismissRequest = { serviceHelp = false },
-            title = { Text(stringResource(R.string.system_gestures_enable)) },
-            text = { Text(stringResource(if (restricted) R.string.system_gestures_restricted else R.string.system_gestures_steps)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    serviceHelp = false
-                    p.actions.openIntent(if (restricted) p.vm.appDetailsIntent() else EdgeGestureService.settingsIntent())
-                }) { Text(stringResource(if (restricted) R.string.setup_open_app_info else R.string.system_gestures_open)) }
-            },
-            dismissButton = { TextButton(onClick = { serviceHelp = false }) { Text(stringResource(R.string.setup_later)) } },
         )
     }
 }

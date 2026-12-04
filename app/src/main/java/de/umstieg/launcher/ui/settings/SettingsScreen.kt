@@ -36,7 +36,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -53,7 +52,6 @@ import de.umstieg.launcher.core.HapticStrength
 import de.umstieg.launcher.core.IndicatorStyle
 import de.umstieg.launcher.core.LauncherData
 import de.umstieg.launcher.core.ThemeMode
-import de.umstieg.launcher.data.NotificationCenter
 import de.umstieg.launcher.ui.drawer.highlighted
 import de.umstieg.launcher.ui.theme.Inter
 import de.umstieg.launcher.ui.theme.LocalPanelColors
@@ -84,6 +82,7 @@ fun SettingsScreen(
 ) {
     val data by vm.data.collectAsStateWithLifecycle()
     val apps by vm.previewApps.collectAsStateWithLifecycle()
+    val extras by vm.extras.state.collectAsStateWithLifecycle()
     val d = data ?: return
     var section by rememberSaveable(startSection.id) { mutableStateOf(startSection.section) }
     BackHandler(enabled = section != Section.OVERVIEW) { section = if (section == Section.HIDDEN) Section.DRAWER else Section.OVERVIEW }
@@ -113,7 +112,8 @@ fun SettingsScreen(
                 Section.DESIGN -> DesignPage(p)
                 Section.GLASS -> GlassPage(p)
                 Section.GESTURES -> GesturesPage(p)
-                Section.BADGES -> BadgesPage(p)
+                Section.BADGES -> if (extras.ready) BadgesPage(p) else ExtrasPage(p)
+                Section.EXTRAS -> ExtrasPage(p)
                 Section.QUICK -> QuickPage(p)
                 Section.SEARCH -> SearchPage(p)
                 Section.DRAWER -> DrawerSettingsPage(p)
@@ -166,7 +166,7 @@ fun themeName(t: ThemeMode) = when (t) {
 private fun Overview(d: LauncherData, isDefault: Boolean, versionName: String, actions: SettingsActions, vm: SettingsViewModel, open: (Section) -> Unit) {
     val s = d.settings
     val c = LocalPanelColors.current
-    val context = LocalContext.current
+    val extras by vm.extras.state.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
     Text(
         stringResource(R.string.settings_title),
@@ -205,7 +205,7 @@ private fun Overview(d: LauncherData, isDefault: Boolean, versionName: String, a
         }
     }
     if (query.isNotBlank()) {
-        val titled = SettingsIndex.entries.map { it to stringResource(it.title) }
+        val titled = SettingsIndex.available(extras.ready).map { it to stringResource(it.title) }
         val hits = FuzzySearch.rank(titled, { it.second }, query).distinctBy { it.item.second }.take(12)
         SettingsCard {
             if (hits.isEmpty()) Text(stringResource(R.string.search_none), style = SummaryStyle.copy(color = c.secondary), modifier = Modifier.padding(18.dp))
@@ -242,11 +242,13 @@ private fun Overview(d: LauncherData, isDefault: Boolean, versionName: String, a
     SettingsGroup(R.string.settings_group_controls) {
         NavRow(R.drawable.ic_lucide_hand, Color(0xFFF2A93B), stringResource(R.string.settings_section_gestures), stringResource(R.string.summary_gestures)) { open(Section.GESTURES) }
         CardDivider()
-        NavRow(R.drawable.ic_lucide_bell, Color(0xFFF2545B), stringResource(R.string.settings_section_badges),
-            stringResource(if (NotificationCenter.isPermissionGranted(context)) R.string.summary_badges_on else R.string.summary_badges_no_access)) { open(Section.BADGES) }
-        CardDivider()
+        if (extras.ready) {
+            NavRow(R.drawable.ic_lucide_bell, Color(0xFFF2545B), stringResource(R.string.settings_section_badges),
+                stringResource(if (extras.listenerEnabled) R.string.summary_badges_on else R.string.summary_badges_no_access)) { open(Section.BADGES) }
+            CardDivider()
+        }
         NavRow(R.drawable.ic_lucide_sliders_horizontal, Color(0xFF4F8DF7), stringResource(R.string.settings_section_quick),
-            stringResource(R.string.summary_quick, d.quickSettings.pages.size, d.quickSettings.pages.sumOf { it.items.size })) { open(Section.QUICK) }
+            stringResource(R.string.summary_quick, d.quickSettings.pages.size, d.quickSettings.pages.sumOf { page -> de.umstieg.launcher.core.QsOps.visibleIndices(page, extras.ready).size })) { open(Section.QUICK) }
     }
     SettingsGroup(R.string.settings_group_library) {
         NavRow(R.drawable.ic_lucide_search, Color(0xFF6B7486), stringResource(R.string.settings_section_search), stringResource(R.string.summary_search)) { open(Section.SEARCH) }
@@ -271,6 +273,8 @@ private fun Overview(d: LauncherData, isDefault: Boolean, versionName: String, a
         NavRow(R.drawable.ic_lucide_download, Color(0xFF5C6B85), stringResource(R.string.settings_section_backup), stringResource(R.string.summary_backup)) { open(Section.BACKUP) }
         CardDivider()
         NavRow(R.drawable.ic_lucide_download, Color(0xFF26B597), stringResource(R.string.settings_section_updates), stringResource(if (s.autoUpdateCheck) R.string.summary_updates_auto else R.string.summary_updates_manual)) { open(Section.UPDATES) }
+        CardDivider()
+        NavRow(R.drawable.ic_lucide_sparkles, Color(0xFF4F8DF7), stringResource(R.string.settings_section_extras), stringResource(R.string.extras_summary)) { open(Section.EXTRAS) }
         CardDivider()
         NavRow(R.drawable.ic_lucide_info, Color(0xFF7C8799), stringResource(R.string.settings_section_about), stringResource(R.string.summary_about, versionName)) { open(Section.ABOUT) }
     }

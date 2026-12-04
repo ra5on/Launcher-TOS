@@ -46,7 +46,7 @@
     <string name="settings_group_appearance">Darstellung</string>
     <string name="settings_group_controls">Bedienung</string>
     <string name="settings_group_library">Apps und Widgets</string>
-    <string name="settings_group_access">Bedienungshilfen und Zugriff</string>
+    <string name="settings_group_access">Barrierefreiheit und Zugriff</string>
     <string name="settings_group_system">System, Sicherung und Updates</string>
     <string name="settings_title">Einstellungen</string>
     <string name="back">Zurück</string>
@@ -255,7 +255,7 @@
     <string name="notifications_empty">Keine Benachrichtigungen</string>
     <string name="notifications_remove">Entfernen</string>
     <string name="listener_title">Benachrichtigungszugriff</string>
-    <string name="listener_text">Damit zeigt Launcher TOS Zahlen an den Icons, eine eigene Benachrichtigungsliste und die Mediensteuerung. Benachrichtigungsdaten bleiben auf dem Gerät. Du kannst den Zugriff jederzeit in den Android-Einstellungen widerrufen.</string>
+    <string name="listener_text">Erlaube Launcher TOS Extras den Benachrichtigungszugriff für die Liste, Zahlen an Apps und die Mediensteuerung. Auch private Nachrichten sind damit lesbar. Die Daten bleiben auf dem Gerät. Du kannst den Zugriff jederzeit in Android widerrufen.</string>
     <string name="listener_allow">Zugriff erlauben</string>
     <string name="listener_granted">Zugriff verwalten</string>
     <string name="listener_system">Systemleiste öffnen</string>
@@ -299,7 +299,7 @@
     <string name="qs_qr">QR-Scanner</string>
     <string name="qs_system">System</string>
     <string name="qs_media_none">Nichts wird abgespielt</string>
-    <string name="qs_media_no_access">Für die Mediensteuerung Benachrichtigungszugriff erlauben</string>
+    <string name="qs_media_no_access">Zugriff für Extras erlauben</string>
     <string name="qs_media_output">Ausgabe wählen</string>
     <string name="qs_media_play">Abspielen</string>
     <string name="qs_media_pause">Pause</string>
@@ -314,7 +314,7 @@
     <string name="perm_status_granted">Erteilt</string>
     <string name="perm_status_missing">Nicht erteilt</string>
     <string name="perm_status_auto">Automatisch</string>
-    <string name="perm_listener_title">Benachrichtigungszugriff</string>
+    <string name="perm_listener_title">Benachrichtigungszugriff für Extras</string>
     <string name="perm_listener_text">Zahlen an Apps, eigene Benachrichtigungsliste, Musiksteuerung. Nichts verlässt das Gerät.</string>
     <string name="perm_dnd_title">„Nicht stören“ schalten</string>
     <string name="perm_dnd_text">Erlaubt das Schalten im Schnellzugriff. Ab Android 15 verwaltest du fremde Modi in den Systemeinstellungen.</string>
@@ -474,7 +474,7 @@
     <string name="system_panel_unavailable">Dieses Gerät lässt die Systemleiste nicht von Apps aufklappen. Wisch sie bitte direkt am oberen Rand herunter.</string>
     <string name="gesture_presets">Vorlage</string>
     <string name="preset_tos">Launcher TOS</string>
-    <string name="preset_tos_summary">Oben links eigene Benachrichtigungen, oben rechts eigener Schnellzugriff, Mitte nach unten Suche</string>
+    <string name="preset_tos_summary">Oben links Benachrichtigungen, oben rechts Schnellzugriff, Mitte nach unten Suche</string>
     <string name="preset_android">Android-Standard</string>
     <string name="preset_android_summary">Nach unten wischen öffnet überall die System-Benachrichtigungen, nach oben die Suche</string>
     <string name="preset_android_search">Android + Suche</string>
@@ -526,19 +526,12 @@
     <string name="updates_privacy">Launcher TOS verbindet sich selbst nur für Updates mit GitHub. Suchverlauf, Layout und andere App-Daten bleiben auf diesem Gerät.</string>
     <string name="update_card">Update %1$s verfügbar</string>
 
-    <string name="perm_internet_title">Internet (nur Updates)</string>
-    <string name="perm_internet_text">Ausschließlich für die Update-Prüfung bei GitHub; abschaltbar unter „Updates“.</string>
+    <string name="perm_internet_title">Internet für Updates und Extras</string>
+    <string name="perm_internet_text">Der Launcher prüft Releases bei GitHub und lädt Updates oder Extras auf Anfrage. Automatische Prüfungen kannst du unter „Updates“ ausschalten.</string>
     <string name="perm_install_title">Unbekannte Apps installieren</string>
-    <string name="perm_install_text">Damit ein geprüftes Update installiert werden kann. Android fragt jedes Mal nach.</string>
-    <string name="perm_internet_only_github">Keine Werbung, keine Datenerhebung. Internet nur für Updates von GitHub.</string>
+    <string name="perm_install_text">Erlaubt die Installation geprüfter Updates und der optionalen Zusatz-App.</string>
+    <string name="perm_internet_only_github">Keine Werbung. Für den Download von Updates und Extras verbindet sich der Launcher mit GitHub.</string>
 
-    <string name="restricted_title">Schritt 1 von 2: „Eingeschränkte Einstellungen“ zulassen</string>
-    <string name="restricted_text">Android sperrt diesen Zugriff für Apps, die aus einer heruntergeladenen Datei installiert wurden. So gibst du ihn frei:\n1. Unten „App-Info öffnen“ tippen.\n2. Oben rechts auf ⋮ tippen.\n3. „Eingeschränkte Einstellungen zulassen“ wählen und bestätigen.\n4. Zurückkehren – Schritt 2 öffnet sich von selbst.</string>
-    <string name="restricted_after">Danach geht es automatisch weiter zum Benachrichtigungszugriff.</string>
-    <string name="restricted_sketch_description">Skizze: App-Info mit dem Menü oben rechts und dem Eintrag „Eingeschränkte Einstellungen zulassen“</string>
-    <string name="restricted_sketch_app_info">App-Info</string>
-    <string name="restricted_sketch_uninstall">Deinstallieren</string>
-    <string name="restricted_sketch_allow">Eingeschränkte Einstellungen zulassen</string>
 
     <string name="setup_welcome_title">Willkommen bei Launcher TOS</string>
     <string name="setup_welcome_text">In wenigen Schritten ist alles eingerichtet. Jeder Schritt lässt sich überspringen und später nachholen.</string>
@@ -547,8 +540,6 @@
     <string name="setup_default_title">Als Startbildschirm festlegen</string>
     <string name="setup_default_text">Damit die Home-Taste und die Wischgeste immer hierher führen.</string>
     <string name="setup_default_action">Als Standard festlegen</string>
-    <string name="setup_notifications_title">Benachrichtigungen anzeigen</string>
-    <string name="setup_notifications_text">Für Zahlen an den Apps, die eigene Benachrichtigungsliste und die Musiksteuerung. Nichts verlässt das Gerät.</string>
     <string name="setup_dnd_title">„Nicht stören“ schalten</string>
     <string name="setup_dnd_text">Erlaubt das Schalten im Schnellzugriff. Ab Android 15 verwaltest du fremde Modi in den Systemeinstellungen.</string>
     <string name="setup_write_title">Helligkeit und Drehsperre</string>
@@ -558,18 +549,17 @@
     <string name="setup_updates_yes">Ja, wöchentlich prüfen</string>
     <string name="setup_updates_no">Nein, nicht prüfen</string>
     <string name="setup_install_title">Updates installieren dürfen</string>
-    <string name="setup_install_text">Android verlangt dafür „Unbekannte Apps installieren“. Vor jeder Installation fragt Android noch einmal.</string>
+    <string name="setup_install_text">Android verlangt dafür die Erlaubnis „Unbekannte Apps installieren“. Du kannst sie auch später erteilen.</string>
     <string name="setup_allow">Erlauben</string>
     <string name="setup_later">Später</string>
     <string name="setup_open_app_info">App-Info öffnen</string>
     <string name="setup_gestures_title">Drei Gesten genügen</string>
     <string name="setup_gestures_statusbar">Statusleiste: Android</string>
     <string name="setup_gestures_text">Ein Wisch aus der Statusleiste öffnet Android. Etwas tiefer beginnen: Launcher TOS. Lange drücken startet das Bearbeiten.</string>
-    <string name="setup_debug_show_help">(Test) Hilfe zu eingeschränkten Einstellungen zeigen</string>
     <string name="setup_card">Einrichtung fortsetzen (%1$d offen)</string>
     <string name="setup_card_dismiss">Ausblenden</string>
     <string name="setup_restart">Einrichtung erneut starten</string>
-    <string name="setup_restart_summary">Führt noch einmal durch Startbildschirm, Benachrichtigungen, Updates und Gesten</string>
+    <string name="setup_restart_summary">Führt erneut durch Startbildschirm, Updates, Extras und Gesten</string>
     <string name="setting_columns_info">Wie viele Apps nebeneinander stehen.</string>
     <string name="setting_rows_info">Wie viele Apps untereinander auf eine Seite passen.</string>
     <string name="setting_side_margin_info">Freier Platz zwischen den Apps und dem Bildschirmrand.</string>
@@ -671,8 +661,6 @@
     <string name="search_clear_history_info">Entfernt die zuletzt gesuchten und gestarteten Apps aus der Suche.</string>
     <string name="settings_section_hidden_info">Apps, die nicht in Übersicht und Suche erscheinen.</string>
     <string name="settings_reset_section_info">Setzt nur die Einstellungen dieser Seite zurück, das Layout bleibt.</string>
-    <string name="restricted_step2">Schritt 2 von 2</string>
-    <string name="restricted_missing_entry">Kein Eintrag unter ⋮? Erst einmal Zugriff versuchen</string>
     <string name="category_browser">Internet &amp; Browser</string>
     <string name="category_ai">KI-Assistenten</string>
     <string name="category_tools">Werkzeuge</string>
@@ -711,13 +699,10 @@
     <string name="action_assistant_info">Den Sprachassistenten des Handys öffnen.</string>
     <string name="action_lock_screen_info">Sperrt sofort, wie die Ein-/Aus-Taste.</string>
     <string name="action_nothing_info">Die Geste bleibt frei.</string>
-    <string name="action_needs_service">Nur mit eingeschalteter Bedienungshilfe „Systemweite Wischgesten“.</string>
+    <string name="action_needs_service">Zum Sperren die Bedienungshilfe in Extras erlauben.</string>
     <string name="setting_system_gestures">Systemweite Wischgesten</string>
-    <string name="setting_system_gestures_summary">Ganz oben auf der Statusleiste wischen, auch in anderen Apps. Braucht die Bedienungshilfe von Launcher TOS; sie liest keine Inhalte.</string>
+    <string name="setting_system_gestures_summary">Mit der Bedienungshilfe von Launcher TOS Extras direkt auf der Statusleiste wischen, auch in anderen Apps. Der Dienst liest keine Fensterinhalte.</string>
     <string name="system_gestures_enable">Bedienungshilfe einschalten</string>
-    <string name="system_gestures_enable_summary">Noch aus – antippen für die Schritte</string>
-    <string name="system_gestures_steps">In den Bedienungshilfen „Launcher TOS: Systemweite Wischgesten“ antippen und einschalten. Der Dienst legt nur schmale Streifen auf die Statusleiste und liest keine Bildschirminhalte.</string>
-    <string name="system_gestures_restricted">Android sperrt Bedienungshilfen für Apps aus einer heruntergeladenen Datei. Schritt 1: App-Info öffnen, oben rechts ⋮ und „Eingeschränkte Einstellungen zulassen“. Schritt 2: in den Bedienungshilfen den Dienst einschalten. Fehlt der Eintrag unter ⋮, zuerst einmal versuchen, den Dienst einzuschalten.</string>
     <string name="system_gestures_open">Bedienungshilfen öffnen</string>
     <string name="setting_system_gesture_mode">Bereich</string>
     <string name="system_gesture_split">Links + rechts</string>
@@ -775,10 +760,6 @@
     <string name="engine_startpage_info">Google-Ergebnisse, aber ohne Tracking.</string>
     <string name="engine_ecosia_info">Werbeeinnahmen fließen in Baumpflanzungen.</string>
     <string name="simple_keyboard_info">Beim Öffnen der Suche gleich lostippen.</string>
-    <string name="setup_edge_title">Von ganz oben wischen</string>
-    <string name="setup_edge_text">Optional: Mit der Bedienungshilfe von Launcher TOS öffnet ein Wisch direkt auf der Statusleiste links bzw. rechts die eigenen Panels – auch in anderen Apps. Die Mitte bleibt Android. Der Dienst liest keine Inhalte.</string>
-    <string name="setup_edge_text_restricted">Optional: Wisch direkt auf der Statusleiste für die eigenen Panels. Android sperrt Bedienungshilfen für heruntergeladene Apps: zuerst in der App-Info über ⋮ „Eingeschränkte Einstellungen zulassen“, danach in den Bedienungshilfen einschalten.</string>
-    <string name="setup_edge_action">Bedienungshilfen öffnen</string>
     <string name="side_left_info">Ganz links, erreichbar mit einem Wisch nach rechts.</string>
     <string name="side_right_info">Ganz rechts, erreichbar mit einem Wisch nach links.</string>
     <string name="side_off_info">Gibt es nicht; der Homescreen beginnt direkt.</string>

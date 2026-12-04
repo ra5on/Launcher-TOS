@@ -6,7 +6,7 @@ import de.umstieg.launcher.R
 /** Seiten der Einstellungen (Name = Schlüssel für Sprünge aus der Suche). */
 enum class Section {
     OVERVIEW, GRID, ICONS, LABELS, DOCK, DESIGN, GLASS, GESTURES, BADGES, QUICK, SEARCH, DRAWER, WIDGETS,
-    HAPTICS, ACCESSIBILITY, PERMISSIONS, HIDDEN, BACKUP, ABOUT, UPDATES,
+    HAPTICS, ACCESSIBILITY, PERMISSIONS, HIDDEN, BACKUP, ABOUT, UPDATES, EXTRAS,
 }
 
 /** Ein auffindbarer Eintrag der Einstellungen. */
@@ -14,7 +14,11 @@ class SettingsEntry(@StringRes val title: Int, val section: Section)
 
 /** Alle Einstellungen für die Suche (in den Einstellungen und in der globalen Suche). */
 object SettingsIndex {
-    val entries: List<SettingsEntry> = listOf(
+    fun available(extrasReady: Boolean): List<SettingsEntry> =
+        if (extrasReady) entries else entries.filterNot { it.section == Section.BADGES }
+
+    private val entries: List<SettingsEntry> = listOf(
+        SettingsEntry(R.string.settings_section_extras, Section.EXTRAS),
         SettingsEntry(R.string.settings_section_grid, Section.GRID),
         SettingsEntry(R.string.setting_columns, Section.GRID),
         SettingsEntry(R.string.setting_rows, Section.GRID),

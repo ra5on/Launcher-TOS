@@ -90,9 +90,12 @@ object QsOps {
         p.copy(items = p.items.mapIndexed { i, it -> if (i == index) it.copy(size = size) else it })
     }
 
-    fun available(l: QsLayout, pageId: String): List<QsTile> {
+    fun visibleIndices(page: QsPage, showMedia: Boolean): List<Int> =
+        page.items.indices.filter { showMedia || page.items[it].tile != QsTile.MEDIA }
+
+    fun available(l: QsLayout, pageId: String, showMedia: Boolean = true): List<QsTile> {
         val used = l.pages.firstOrNull { it.id == pageId }?.items?.map { it.tile }.orEmpty().toSet()
-        return QsTile.entries.filter { it !in used }
+        return QsTile.entries.filter { it !in used && (showMedia || it != QsTile.MEDIA) }
     }
 
     fun addPage(l: QsLayout, id: String, name: String): QsLayout = l.copy(pages = l.pages + QsPage(id, name, emptyList()))

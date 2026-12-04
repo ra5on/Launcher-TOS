@@ -46,7 +46,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.umstieg.launcher.R
 import de.umstieg.launcher.core.playbackPosition
 import de.umstieg.launcher.data.MediaInfo
-import de.umstieg.launcher.data.NotificationCenter
 import de.umstieg.launcher.ui.home.HomeViewModel
 import de.umstieg.launcher.ui.theme.Inter
 import de.umstieg.launcher.ui.theme.Tos
@@ -78,11 +77,9 @@ internal fun MediaCards(items: List<MediaInfo>, large: Boolean, vm: HomeViewMode
 
 @Composable
 internal fun MediaCard(info: MediaInfo?, large: Boolean, vm: HomeViewModel, onNoAccess: () -> Unit) {
-    val context = LocalContext.current
-    var granted by remember { mutableStateOf(NotificationCenter.isPermissionGranted(context)) }
-    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-        granted = NotificationCenter.isPermissionGranted(context)
-    }
+    val extras by vm.extras.state.collectAsStateWithLifecycle()
+    if (!extras.ready) return
+    val granted = extras.listenerEnabled
     val shape = RoundedCornerShape(18.dp)
     if (!granted || info == null) {
         Row(

@@ -43,6 +43,26 @@ object GestureClassifier {
     fun binding(settings: LauncherSettings, gesture: Gesture): GestureBinding =
         settings.gestures[gesture] ?: LauncherSettings.DEFAULT_GESTURES.getValue(gesture)
 
+    /** Die Anzeige und Ausführung filtern, ohne gespeicherte Belegungen zu ändern. */
+    fun availableAction(action: GestureAction, extrasReady: Boolean, lockAvailable: Boolean): GestureAction = when {
+        action == GestureAction.LOCK_SCREEN && (!extrasReady || !lockAvailable) -> GestureAction.NOTHING
+        action == GestureAction.NOTIFICATIONS && !extrasReady -> GestureAction.SYSTEM_NOTIFICATIONS
+        else -> action
+    }
+
+    fun visibleSettings(settings: LauncherSettings, extrasReady: Boolean, lockAvailable: Boolean): LauncherSettings =
+        settings.copy(gestures = Gesture.entries.associateWith { gesture ->
+            val raw = binding(settings, gesture)
+            raw.copy(action = availableAction(raw.action, extrasReady, lockAvailable))
+        })
+
+    /** Nur lokale Aktionen über die signaturgeschützte Extras-Schnittstelle. */
+    fun externalAction(name: String): GestureAction? = when (val action = runCatching { GestureAction.valueOf(name) }.getOrNull()) {
+        GestureAction.NOTIFICATIONS, GestureAction.QUICK_SETTINGS, GestureAction.SEARCH, GestureAction.APP_DRAWER,
+        GestureAction.OPEN_APP, GestureAction.ASSISTANT -> action
+        else -> null
+    }
+
     /** Gesten, die bei der aktuellen Rand-Aufteilung gelten (für die Einstellungsseite). */
     fun active(split: Boolean): List<Gesture> =
         (if (split) listOf(Gesture.EDGE_LEFT, Gesture.EDGE_CENTER, Gesture.EDGE_RIGHT) else listOf(Gesture.EDGE)) +

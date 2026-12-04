@@ -72,7 +72,6 @@ import de.umstieg.launcher.core.QsLayout
 import de.umstieg.launcher.core.QsOps
 import de.umstieg.launcher.core.QsPage
 import de.umstieg.launcher.core.QsTile
-import de.umstieg.launcher.data.NotificationCenter
 import de.umstieg.launcher.data.QuietAction
 import de.umstieg.launcher.data.Requirement
 import de.umstieg.launcher.data.TileStatus
@@ -138,12 +137,12 @@ fun tileIcon(t: QsTile): Int = when (t) {
 }
 
 @Composable
-private fun pageName(p: QsPage): String = p.name.ifBlank {
+private fun pageName(p: QsPage, showMedia: Boolean): String = p.name.ifBlank {
     stringResource(
         when (p.id) {
             "control" -> R.string.qs_page_control
             "connections" -> R.string.qs_page_connections
-            "media" -> R.string.qs_page_media
+            "media" -> if (showMedia) R.string.qs_page_media else R.string.qs_volume
             else -> R.string.qs_page_new
         },
     )
@@ -168,17 +167,18 @@ internal fun detailText(s: TileStatus): String? = when (s.detail) {
 @Composable
 fun QuickSettingsPanel(vm: HomeViewModel, layout: QsLayout) {
     val context = LocalContext.current
+    val extras by vm.extras.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf(false) }
     var managePages by remember { mutableStateOf(false) }
     var addItem by remember { mutableStateOf(false) }
-    var selected by remember { mutableStateOf<Int?>(null) }
-    var needs by remember { mutableStateOf<Requirement?>(null) }
+    var needs by remember(extras.ready) { mutableStateOf<Requirement?>(null) }
     var tick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
     // Seiten liegen untereinander und werden senkrecht geblättert; die letzte (leere) Seite fügt eine neue hinzu.
     val pager = androidx.compose.foundation.pager.rememberPagerState { layout.pages.size + 1 }
     val pageIndex = pager.currentPage.coerceIn(0, layout.pages.lastIndex)
     val page = layout.pages.getOrElse(pageIndex) { layout.pages.first() }
+    var selected by remember(page.id, extras.ready) { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
     val sys = vm.system
     val media by vm.media.sessions.collectAsStateWithLifecycle()
@@ -206,7 +206,7 @@ fun QuickSettingsPanel(vm: HomeViewModel, layout: QsLayout) {
             }
             QsTile.ROTATION -> if (!sys.canWriteSettings()) { needs = Requirement.WRITE_SETTINGS; true } else sys.setRotationLock(sys.status(tile).active != true)
             QsTile.SYSTEM_PANEL -> sys.expandStatusBar(true)
-            QsTile.MEDIA -> if (!NotificationCenter.isPermissionGranted(context)) { needs = Requirement.NOTIFICATION_LISTENER; true } else false
+            QsTile.MEDIA -> if (extras.ready && !extras.listenerEnabled) { needs = Requirement.NOTIFICATION_LISTENER; true } else false
             else -> false
         }
         if (!done) {
@@ -231,7 +231,7 @@ fun QuickSettingsPanel(vm: HomeViewModel, layout: QsLayout) {
         if (editing) {
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.qs_edit_title, pageName(page)), style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Tos.Content), modifier = Modifier.semantics { heading() })
+                    Text(stringResource(R.string.qs_edit_title, pageName(page, extras.ready)), style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Tos.Content), modifier = Modifier.semantics { heading() })
                     Text(stringResource(R.string.qs_edit_hint), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Tos.Secondary))
                 }
                 PillButton(stringResource(R.string.qs_pages), accent = false) { managePages = true }
@@ -240,7 +240,7 @@ fun QuickSettingsPanel(vm: HomeViewModel, layout: QsLayout) {
             // Klein und ruhig: Seitenname links, Stift rechts. Keine Tabs.
             Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    stringResource(R.string.qs_header, pageName(page)),
+                    stringResource(R.string.qs_header, pageName(page, extras.ready)),
                     style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Tos.Secondary),
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
@@ -309,10 +309,12 @@ fun QuickSettingsPanel(vm: HomeViewModel, layout: QsLayout) {
                 // Kein inneres Scrollen: senkrechte Wische gehören dem Seiten-Pager.
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     var index = 0
-                    QsOps.packRows(pg.items).forEach { row ->
+                    // Zum Bearbeiten die Indizes im gespeicherten Layout beibehalten.
+                    val visible = QsOps.visibleIndices(pg, extras.ready)
+                    QsOps.packRows(visible.map { pg.items[it] }).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
                             row.forEach { item ->
-                                val i = index++
+                                val i = visible[index++]
                                 Box(Modifier.weight(item.size.units.toFloat()), contentAlignment = Alignment.TopCenter) {
                                     val status = states[item.tile] ?: TileStatus(null)
                                     QsItemView(item, status, media, levels, vm, ::act) { needs = it }
@@ -320,7 +322,7 @@ fun QuickSettingsPanel(vm: HomeViewModel, layout: QsLayout) {
                                         Box(
                                             Modifier.matchParentSize()
                                                 .border(2.dp, if (selected == i) Tos.Accent else Color.Transparent, RoundedCornerShape(20.dp))
-                                                .pointerInput(i) { detectTapGestures { selected = if (selected == i) null else i } },
+                                                .pointerInput(i, pg.id, extras.ready) { detectTapGestures { selected = if (selected == i) null else i } },
                                         )
                                         MinusBadge(stringResource(R.string.qs_remove, tileName(item.tile)), false, onClick = {
                                             vm.controller.updateQuickSettings { QsOps.removeItem(it, pg.id, i) }
@@ -345,7 +347,7 @@ fun QuickSettingsPanel(vm: HomeViewModel, layout: QsLayout) {
             ) {
                 for (i in 0..layout.pages.size) {
                     val on = i == pager.currentPage
-                    val desc = if (i < layout.pages.size) pageName(layout.pages[i]) else stringResource(R.string.qs_add_page)
+                    val desc = if (i < layout.pages.size) pageName(layout.pages[i], extras.ready) else stringResource(R.string.qs_add_page)
                     Box(
                         Modifier.size(48.dp).semantics { contentDescription = desc }
                             .clickable(role = Role.Tab, onClickLabel = desc) { scope.launch { pager.animateScrollToPage(i) } },
@@ -381,14 +383,14 @@ fun QuickSettingsPanel(vm: HomeViewModel, layout: QsLayout) {
                             ) { Text(sz.name, style = Label.copy(color = if (on) Tos.AccentInk else Tos.Content)) }
                         }
                         Spacer(Modifier.weight(1f))
-                        IconAction(R.drawable.ic_lucide_chevron_left, stringResource(R.string.qs_move_back)) {
-                            vm.controller.updateQuickSettings { QsOps.moveItem(it, page.id, i, i - 1) }
-                            selected = (i - 1).coerceAtLeast(0)
+                        fun move(delta: Int) {
+                            val visible = QsOps.visibleIndices(page, extras.ready)
+                            val target = visible.getOrNull(visible.indexOf(i) + delta) ?: return
+                            vm.controller.updateQuickSettings { QsOps.moveItem(it, page.id, i, target) }
+                            selected = target
                         }
-                        IconAction(R.drawable.ic_lucide_chevron_right, stringResource(R.string.qs_move_forward)) {
-                            vm.controller.updateQuickSettings { QsOps.moveItem(it, page.id, i, i + 1) }
-                            selected = (i + 1).coerceAtMost(page.items.lastIndex)
-                        }
+                        IconAction(R.drawable.ic_lucide_chevron_left, stringResource(R.string.qs_move_back)) { move(-1) }
+                        IconAction(R.drawable.ic_lucide_chevron_right, stringResource(R.string.qs_move_forward)) { move(1) }
                     }
                 }
             }
@@ -409,7 +411,7 @@ fun QuickSettingsPanel(vm: HomeViewModel, layout: QsLayout) {
             title = { Text(stringResource(R.string.qs_add_item)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    QsOps.available(layout, page.id).forEach { t ->
+                    QsOps.available(layout, page.id, extras.ready).forEach { t ->
                         Row(
                             Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).clickable {
                                 vm.controller.updateQuickSettings { QsOps.addItem(it, page.id, t) }
@@ -441,6 +443,7 @@ internal fun IconAction(icon: Int, description: String, small: Boolean = false, 
 /** Seiten verwalten: umbenennen, sortieren, löschen, hinzufügen. */
 @Composable
 private fun PagesDialog(vm: HomeViewModel, layout: QsLayout, onClose: () -> Unit) {
+    val extras by vm.extras.state.collectAsStateWithLifecycle()
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(stringResource(R.string.qs_pages)) },
@@ -448,7 +451,7 @@ private fun PagesDialog(vm: HomeViewModel, layout: QsLayout, onClose: () -> Unit
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 layout.pages.forEachIndexed { i, p ->
                     var name by remember(p.id) { mutableStateOf(p.name) }
-                    val fallback = pageName(p)
+                    val fallback = pageName(p, extras.ready)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         BasicTextField(
                             value = name.ifEmpty { "" },
