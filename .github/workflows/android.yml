@@ -1,5 +1,9 @@
 name: Android
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -88,8 +92,10 @@ jobs:
           printf '%s' "$KEYSTORE" | base64 -d > "$key"
           apk="LauncherTOS-$version.apk"
           "$tools/apksigner" sign --ks "$key" --ks-key-alias launchertos-upload --ks-pass env:PASSWORD --key-pass env:PASSWORD --out "$apk" app-release-unsigned.apk
-          "$tools/apksigner" verify --print-certs "$apk" > cert
-          grep -Fx 'Signer #1 certificate SHA-256 digest: 2142791db9ee6283bbe1b7c05b5205ae96c433e363f4fe78fe71a5486c4a063c' cert
+          "$tools/apksigner" verify --verbose --print-certs "$apk" > cert
+          grep -Fx 'Number of signers: 1' cert
+          actual=$(sed -n 's/^.* certificate SHA-256 digest: //p' cert | sort -u)
+          test "$actual" = '2142791db9ee6283bbe1b7c05b5205ae96c433e363f4fe78fe71a5486c4a063c'
           sha256sum "$apk" > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
