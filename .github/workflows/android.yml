@@ -28,18 +28,25 @@ jobs:
           :app:assembleDebugAndroidTest
       - name: Check both release manifests
         run: bash scripts/check-manifests.sh
-      - name: Prepare debug APKs and sign R8 test copies with the runner's debug key
+      - name: Sign emulator test copies with a temporary key
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p test-apks unsigned
-          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk test-apks/
+          umask 077
+          key="$RUNNER_TEMP/instrumentation.p12"
+          trap 'rm -f "$key"' EXIT
+          keytool -genkeypair -keystore "$key" -storepass android -alias instrumentation \
+            -keyalg RSA -keysize 2048 -validity 3 -dname CN=Emulator
+          test_sign() {
+            "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign --ks "$key" --ks-pass pass:android \
+              --out "test-apks/$2.apk" "$1"
+          }
+          test_sign app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk app-debug-androidTest
           for module in app extras; do
-            cp "$module/build/outputs/apk/debug/$module-debug.apk" test-apks/
             cp "$module/build/outputs/apk/release/$module-release-unsigned.apk" unsigned/
-            "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign --ks "$HOME/.android/debug.keystore" \
-              --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android \
-              --out "test-apks/$module-r8.apk" "unsigned/$module-release-unsigned.apk"
+            test_sign "$module/build/outputs/apk/debug/$module-debug.apk" "$module-debug"
+            test_sign "unsigned/$module-release-unsigned.apk" "$module-r8"
           done
       - uses: actions/upload-artifact@v4
         with:
