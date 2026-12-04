@@ -1,3 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- AGP replaces the first entry with the configured runner. Keep the native ABI test separate. -->
+    <instrumentation android:name="androidx.test.runner.AndroidJUnitRunner" android:targetPackage="de.umstieg.launcher" />
     <instrumentation android:name="de.umstieg.launcher.R8IpcTest" android:targetPackage="de.umstieg.launcher" />
 </manifest>
