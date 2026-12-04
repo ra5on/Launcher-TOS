@@ -166,7 +166,16 @@ internal class ExtrasClient(context: Context) : ExtrasGateway {
         }
 
         override fun onServiceDisconnected(name: ComponentName) {
-            if (connection === this) disconnected() // BIND_AUTO_CREATE reconnects automatically.
+            if (connection !== this) return
+            disconnected()
+            // Normally Android restarts a bound service. Its restart can be deferred
+            // under memory pressure. Try a fresh, authenticated binding once in that case.
+            main.postDelayed({
+                if (connection === this && remote == null) {
+                    unbind()
+                    refresh()
+                }
+            }, 1_500)
         }
 
         override fun onBindingDied(name: ComponentName) { if (connection === this) reconnect() }
