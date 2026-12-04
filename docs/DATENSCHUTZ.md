@@ -1,6 +1,6 @@
 # Datenschutzerklärung – Launcher TOS
 
-Stand 4. Dezember 2026 · Entwicklungszweig
+Stand 4. Dezember 2026 · Version 1.4.0
 
 **Verantwortlich:** ra5on (https://github.com/ra5on)
 

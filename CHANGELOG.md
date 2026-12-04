@@ -1,5 +1,13 @@
 # Änderungen
 
+## 1.4.0 (versionCode 140)
+
+- **Schnellzugriff** – Lautstärke und Helligkeit folgen Änderungen am Gerät. Der Schalter „A“ steuert die automatische Helligkeit. Ab Android 15 öffnet „Nicht stören“ bei einem fremden Modus die Systemeinstellungen.
+- **Glas und Farben** – Panels, Ordner und Bedienelemente folgen der Durchsichtigkeit und dem hellen oder dunklen Thema. Textflächen behalten eine Mindestdeckkraft. Bei 0 % Unschärfe bleibt das Hintergrundbild scharf.
+- **Medien** – Wische zwischen aktiven Sitzungen. Die große Karte zeigt den Wiedergabefortschritt und erlaubt das Spulen, wenn der Player es unterstützt.
+- **Sicherung** – Bei einer beschädigten Layoutdatei versucht der Launcher, die letzte lokale Sicherung wiederherzustellen. Optional erstellt er wöchentlich beim Öffnen eine neue JSON-Datei im gewählten Ordner. Sie enthält auch versteckte Apps. Suchverlauf und zuletzt gestartete Apps sind ausgenommen.
+- **Sprache und Bedienung** – Die Oberfläche unterstützt Deutsch und Englisch. TalkBack liest Schalterzustände vor. Die Seitenpunkte im Schnellzugriff haben größere Tippflächen.
+
 ## 1.3.0 (versionCode 130)
 
 - Sichtbare Suche auf dem Startbildschirm, wenn die Seitenanzeige ausgeblendet ist.
