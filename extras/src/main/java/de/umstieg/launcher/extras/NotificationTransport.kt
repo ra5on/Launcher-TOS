@@ -20,7 +20,7 @@ internal object NotificationTransport {
                 bigContentView = null
                 headsUpContentView = null
                 extras.remove(Notification.EXTRA_PICTURE)
-                extras.remove(Notification.EXTRA_PICTURE_ICON)
+                if (android.os.Build.VERSION.SDK_INT >= 31) extras.remove(Notification.EXTRA_PICTURE_ICON)
                 extras.remove(Notification.EXTRA_LARGE_ICON_BIG)
             }
             val parcel = Parcel.obtain()

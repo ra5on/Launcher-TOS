@@ -338,10 +338,6 @@ class Updater(context: Context, private val scope: CoroutineScope) {
         private const val TAG = "TosUpdate"
         const val API_URL = "https://api.github.com/repos/ra5on/Launcher-TOS/releases/latest"
 
-        /** Prozessweite Instanz für den Empfänger (gesetzt von der Anwendung; hält nur den App-Kontext). */
-        @android.annotation.SuppressLint("StaticFieldLeak")
-        @Volatile
-        var instance: Updater? = null
     }
 }
 
@@ -358,6 +354,7 @@ class InstallReceiver : BroadcastReceiver() {
         } else {
             intent.getParcelableExtra(Intent.EXTRA_INTENT)
         }
-        Updater.instance?.onInstallResult(target, status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), confirm)
+        val app = context.applicationContext as de.umstieg.launcher.TosApplication
+        app.updater.onInstallResult(target, status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), confirm)
     }
 }

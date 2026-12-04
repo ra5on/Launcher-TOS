@@ -1,7 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="de.umstieg.launcher.permission.BIND_EXTRAS" />
     <queries><package android:name="de.umstieg.launcher" /></queries>
-    <application android:allowBackup="false" android:label="@string/app_name" android:icon="@drawable/ic_extras">
+    <application android:allowBackup="false" android:dataExtractionRules="@xml/data_extraction_rules"
+         android:label="@string/app_name" android:icon="@drawable/ic_extras">
         <service android:name=".ExtrasService" android:exported="true"
                  android:permission="de.umstieg.launcher.permission.BIND_EXTRAS">
             <intent-filter><action android:name="de.umstieg.launcher.extras.BIND" /></intent-filter>

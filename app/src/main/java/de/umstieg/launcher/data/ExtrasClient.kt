@@ -92,7 +92,9 @@ internal class ExtrasClient(context: Context) : ExtrasGateway {
         val info = runCatching { pm.getPackageInfo(EXTRAS_PACKAGE, 0) }.getOrNull()
         if (info == null || !trusted()) {
             unbind()
-            status.value = ExtrasState(installed = info != null)
+            status.value = if (info == null) NoExtras.state.value else ExtrasState(
+                installed = true, versionName = PackageInfoCompat.getLongVersionCode(info).toString(),
+            )
             return
         }
         val version = PackageInfoCompat.getLongVersionCode(info).toInt()

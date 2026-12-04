@@ -18,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 /** Hält die prozessweiten Einzelobjekte (Speicher, App-Liste, Icon-Cache). */
 class TosApplication : Application() {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    internal val updater by lazy { Updater(this, appScope) }
 
     val controller: LauncherController by lazy {
         val extras = ExtrasClient(this).also { it.start() }
@@ -31,7 +32,7 @@ class TosApplication : Application() {
             media = MediaCenter(this, appScope),
             system = SystemControls(this),
             widgets = WidgetHostHolder(this),
-            updater = Updater(this, appScope).also { Updater.instance = it },
+            updater = updater,
             permissions = PermissionHelp(this),
         ).also { it.start() }
     }
