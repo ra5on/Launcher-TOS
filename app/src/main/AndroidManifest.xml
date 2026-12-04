@@ -124,6 +124,9 @@
             </intent-filter>
         </activity-alias>
 
+        <activity-alias android:name=".ExtrasGestureActivity" android:targetActivity=".MainActivity"
+            android:exported="true" android:permission="de.umstieg.launcher.permission.BIND_EXTRAS" />
+
         <!-- Ergebnis der Update-Installation (nur von Android an diese App). -->
         <receiver
             android:name=".data.InstallReceiver"

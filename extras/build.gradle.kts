@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
-// Release-Signatur nur über Umgebungsvariablen (Upload-Schlüssel für Play App Signing).
+// Release-Signatur nur über Umgebungsvariablen (gemeinsamer Launcher-Schlüssel).
 // Ohne sie bleibt der Release-Build (APK/AAB) unsigniert.
 val releaseKeystore: String? = System.getenv("LAUNCHERTOS_KEYSTORE")?.takeIf { it.isNotBlank() }
 val releasePassword: String? = System.getenv("LAUNCHERTOS_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }

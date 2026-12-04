@@ -12,6 +12,7 @@ public final class ExtrasApi {
     public static final String ACTION_BIND = EXTRAS_PACKAGE + ".BIND";
     public static final String PERMISSION = LAUNCHER_PACKAGE + ".permission.BIND_EXTRAS";
     public static final String EXTRA_GESTURE_ACTION = LAUNCHER_PACKAGE + ".GESTURE_ACTION";
+    public static final String GESTURE_ACTIVITY = LAUNCHER_PACKAGE + ".ExtrasGestureActivity";
     public static final String KEY_API_VERSION = "apiVersion";
     public static final String KEY_VERSION_CODE = "versionCode";
     public static final String KEY_A11Y_CONNECTED = "a11yConnected";
