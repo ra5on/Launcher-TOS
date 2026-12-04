@@ -292,7 +292,7 @@ private fun HomeContent(vm: HomeViewModel, d: LauncherData, isDefault: Boolean, 
             GestureAction.SYSTEM_NOTIFICATIONS, GestureAction.SYSTEM_QUICK_SETTINGS ->
                 vm.openSystemNotifications(action == GestureAction.SYSTEM_QUICK_SETTINGS)
             GestureAction.SEARCH -> vm.showOverlay(Overlay.SEARCH)
-            GestureAction.APP_DRAWER -> if (s.drawerEnabled) vm.goToDrawer() else vm.showOverlay(Overlay.SEARCH)
+            GestureAction.APP_DRAWER -> if (current.settings.drawerEnabled) vm.goToDrawer() else vm.showOverlay(Overlay.SEARCH)
             GestureAction.OPEN_APP -> binding?.app?.let { apps[it] }?.let { launch(it, Rect.Zero) }
             GestureAction.ASSISTANT -> if (!vm.system.openAssistant(context)) {
                 Toast.makeText(context, R.string.assistant_missing, Toast.LENGTH_SHORT).show()
@@ -312,8 +312,8 @@ private fun HomeContent(vm: HomeViewModel, d: LauncherData, isDefault: Boolean, 
     }
 
     fun gesture(g: Gesture) {
-        val b = GestureClassifier.binding(s, g)
-        if (b.action != GestureAction.NOTHING) view.tosHaptic(s)
+        val b = GestureClassifier.binding(current.settings, g)
+        if (b.action != GestureAction.NOTHING) view.tosHaptic(current.settings)
         perform(b.action, b)
     }
 
