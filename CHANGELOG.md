@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.5.0 (versionCode 150) und Extras 1.0.0 (versionCode 100)
+
+- **Optionale Extras** – Die Bedienungshilfe und der Benachrichtigungsdienst liegen in einer separaten App ohne Internetberechtigung. Unter „Einstellungen → Extras“ kannst du sie installieren, Zugriffe einzeln erlauben, Updates suchen oder Extras entfernen.
+- **Update von 1.4.0** – Das Layout, die Gesten und Medienkacheln bleiben gespeichert. Bei Hinweisen auf eine bisherige Nutzung erklärt eine Karte den Umzug. Alte Namen von Einrichtungsschritten machen Sicherungen nicht unlesbar.
+- **Suche** – Die Tastatur schließt beim Ziehen der Trefferliste und bei Sprüngen über die Buchstabenleiste. Während der Eingabe bleibt sie offen.
+- **Download** – `LauncherTOS-1.5.0.apk` und `LauncherTOS-Extras-1.0.0.apk` haben je einen Eintrag in `SHA256SUMS`. Der Updater prüft zusätzlich Paket, Version und Signatur.
+
 ## 1.4.0 (versionCode 140)
 
 - **Schnellzugriff** – Lautstärke und Helligkeit folgen Änderungen am Gerät. Der Schalter „A“ steuert die automatische Helligkeit. Ab Android 15 öffnet „Nicht stören“ bei einem fremden Modus die Systemeinstellungen.

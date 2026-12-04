@@ -1,71 +1,78 @@
-# Datenschutzerklärung – Launcher TOS
+# Datenschutzerklärung für Launcher TOS und Launcher TOS Extras
 
-Stand 4. Dezember 2026 · Version 1.4.0
+Stand 4. Dezember 2026 · Launcher TOS 1.5.0 und Extras 1.0.0
+Verantwortlich ist [ra5on](https://github.com/ra5on).
 
-**Verantwortlich:** ra5on (https://github.com/ra5on)
+## Was auf dem Gerät bleibt
 
-## Kurzfassung
+Beide Apps verarbeiten die Daten für den Startbildschirm lokal. Sie enthalten keine
+Werbung, Analyse- oder Tracking-Werkzeuge. Nur die Basis-App hat eine Internetberechtigung.
+Sie ruft Releases und Installationsdateien bei GitHub ab.
 
-Launcher TOS erhebt keine personenbezogenen Daten. Die einzige Verbindung ins Internet ist die
-Update-Prüfung bei GitHub (abschaltbar). Keine Werbung, keine Analyse- oder Tracking-Werkzeuge, keine
-Bibliotheken Dritter, die Daten senden.
+## Basis-App
 
-## Update-Prüfung (einzige Internetverbindung)
+- Das Layout mit Ordnern, Widgets, App-Namen und ausgeblendeten Apps liegt zusammen
+  mit den Einstellungen und einer Wiederherstellungskopie im privaten App-Speicher.
+  Die Cloud-Sicherung und Geräteübertragung von Android sind ausgeschaltet.
+- Die App liest die Liste der installierten Apps für die Anzeige und merkt sich bekannte
+  Apps für den Abgleich mit dem Layout. Du kannst den lokalen Suchverlauf und die Liste
+  zuletzt gestarteter Apps abschalten oder löschen.
+- Unter **Einstellungen → Berechtigungen** sind die Zugriffe der Basis-App erklärt,
+  etwa „Nicht stören“, Systemeinstellungen und Netzwerkstatus. Beim Entsperren
+  versteckter Apps übernimmt Android die Prüfung. Der Launcher erhält keine biometrischen Daten.
+- Die Suche nach Kontakten und Mediendateien ist zunächst ausgeschaltet. Nach deiner
+  Freigabe sucht der Launcher auf dem Gerät. Die Treffer werden nicht gespeichert.
+  Wenn du „Im Web suchen“ antippst, übergibt der Browser den Suchbegriff an die
+  gewählte Suchmaschine.
 
-Ist „Automatisch prüfen“ eingeschaltet (höchstens einmal pro Woche) oder tippt man auf „Jetzt suchen“,
-ruft die App `https://api.github.com/repos/ra5on/Launcher-TOS/releases/latest` ab und lädt bei einem Update
-die APK und die Datei `SHA256SUMS` von `github.com`. Dabei werden keine Daten der App gesendet – nur die
-normale Anfrage, die GitHub wie bei jedem Abruf erhält (z. B. IP-Adresse und eine allgemeine
-Programmkennung „LauncherTOS-Updater“); für deren Verarbeitung gilt die Datenschutzerklärung von GitHub.
-Die Prüfung lässt sich unter „Einstellungen → Updates“ abschalten; dann baut die App keine Verbindung auf.
+## GitHub und Installationen
 
-## Welche Daten die App auf dem Gerät verarbeitet
+Bei einer automatischen oder manuellen Prüfung ruft die Basis-App die
+[neueste Release-Beschreibung](https://api.github.com/repos/ra5on/Launcher-TOS/releases/latest)
+für beide Pakete ab. Unter **Einstellungen → Updates** kannst du die wöchentliche
+Prüfung abschalten. Manuelle Anfragen, auch über „Extras aktivieren“, bleiben möglich.
 
-- **Homescreen-Layout und Einstellungen** (Seiten, Ordner, Dock, Widgets, eigene App-Namen,
-  ausgeblendete Apps) liegen einschließlich einer Wiederherstellungskopie im privaten App-Speicher.
-  Die Cloud-Sicherung und die Geräteübertragung von Android sind ausgeschaltet.
-- **Suchverlauf und zuletzt gestartete Apps:** nur lokal, in den Einstellungen abschaltbar und löschbar.
-- **Liste der installierten Apps:** wird zur Anzeige gelesen, nicht gespeichert außer als Teil des Layouts.
-- **Benachrichtigungen und Medien-Informationen** (nur wenn der Nutzer den Benachrichtigungszugriff
-  erteilt): werden ausschließlich im Arbeitsspeicher gehalten, um Badges, die Benachrichtigungsliste
-  und die Mediensteuerung anzuzeigen. Sie werden nicht gespeichert und nicht weitergegeben. Der Zugriff
-  lässt sich jederzeit in den Android-Einstellungen widerrufen.
-- **Geräte-Sperre** (optional, für versteckte Apps): die Prüfung übernimmt Android; die App erhält
-  keine biometrischen Daten.
+Erst auf Wunsch lädt der Launcher die gewählte APK und die Datei `SHA256SUMS`
+von GitHub. Bei solchen Anfragen erhält GitHub unter anderem die IP-Adresse und
+die Programmkennung `LauncherTOS-Updater`. Es gilt die
+[Datenschutzerklärung von GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+Der Updater sendet weder das Layout noch Benachrichtigungen, Kontaktdaten oder Suchbegriffe.
+Er übergibt Android die geprüfte APK und bei Extras auch die Herkunftsadresse.
 
-## Bedienungshilfe „Systemweite Wischgesten“ (optional)
+## Optionale Zusatz-App
 
-Nur wenn der Nutzer sie selbst in den Android-Bedienungshilfen einschaltet. Der Dienst legt schmale,
-unsichtbare Streifen auf die Statusleiste und erkennt dort einen Wisch nach unten. Er liest keine
-Bildschirminhalte (`canRetrieveWindowContent` ist aus), keine Eingaben und keine Tastenereignisse. Von den
-Fensterwechsel-Ereignissen, die Android ihm zustellt, wertet er nur den Paketnamen der App im Vordergrund aus,
-um auf Wunsch nur auf dem Homescreen aktiv zu sein. Nichts davon wird gespeichert oder übertragen.
+Nur **Launcher TOS Extras** enthält die Bedienungshilfe und den Benachrichtigungsdienst.
+Beide Zugriffe sind einzeln wählbar und jederzeit in Android widerrufbar.
+Die Zusatz-App hat keine Internetberechtigung. Sie spricht über eine lokale, durch die
+Signatur geschützte Verbindung mit dem Launcher.
 
-## Suche in Kontakten und Dateien (optional)
+**Wischgesten und Sperren.** Der Dienst erkennt Berührungen auf schmalen Streifen
+am oberen Bildschirmrand. Für die Einstellung „Nur Homescreen“ wertet er bei
+Fensterwechseln den Paketnamen der App im Vordergrund aus. Es gibt kein Protokoll
+der App-Wechsel. Der Dienst liest keine Fensterinhalte (`canRetrieveWindowContent=false`)
+oder Tastenereignisse. Damit die Wischstreifen nach einem Neustart funktionieren,
+speichert Extras die Belegung, Breite und Geltung der Zonen in eigenen Einstellungen.
 
-Standardmäßig aus. Schaltet der Nutzer „Kontakte“ bzw. „Dateien“ in den Sucheinstellungen ein, fragt Android
-nach der Berechtigung. Gesucht wird nur auf dem Gerät, während man tippt; Ergebnisse werden nicht
-gespeichert. Ein Treffer in „Im Web suchen“ öffnet den Browser erst beim Antippen; dabei erhält die gewählte
-Suchmaschine den Suchbegriff.
+**Benachrichtigungen und Medien.** Mit deiner Erlaubnis kann Extras Benachrichtigungen
+einschließlich privater Nachrichten lesen und entfernen. Der Dienst übergibt dem Launcher
+Benachrichtigungen und Zugriffstoken für aktive Mediensitzungen. Beide Apps verwenden
+diese Informationen im Arbeitsspeicher für Zahlen an Icons, die eigene Liste und die
+Wiedergabesteuerung. Wenn du eine Antwort sendest oder eine Aktion antippst, erhält
+die zuständige App die Eingabe und kann sie entsprechend ihrer Funktion weiterleiten.
+Benachrichtigungsinhalte und Sitzungstoken sind nicht Teil der Layoutsicherungen.
 
-## Export
+## Sicherungen
 
-Beim Exportieren schreibt die App das Layout als JSON-Datei an einen Ort, den der Nutzer selbst
-auswählt. Ein manueller Export enthält auch gespeicherte Suchbegriffe und zuletzt gestartete Apps.
+Ein manueller JSON-Export an einen Ort deiner Wahl enthält das Layout, die
+Einstellungen, gespeicherte Suchbegriffe und zuletzt gestartete Apps.
 
-Die freiwillige wöchentliche Sicherung schreibt beim Öffnen des Launchers in einen vom Nutzer
-freigegebenen Ordner. Sie enthält wie die interne Wiederherstellungskopie keine Suchbegriffe
-und keine Liste der zuletzt gestarteten Apps. Layout und Liste versteckter Apps sind in den
-JSON-Dateien lesbar. Ältere Exporte bleiben erhalten, auch nach dem Abschalten der Funktion.
-Ein gewählter Speicheranbieter kann eigene Übertragungs- und Sicherungsregeln haben.
-
-## Berechtigungen
-
-Besondere Zugriffe sind optional und in der App unter „Einstellungen → Berechtigungen“ erklärt
-(Benachrichtigungszugriff, „Nicht stören“, Systemeinstellungen ändern, Statusleiste aufklappen,
-Netzwerk- und WLAN-Status lesen, Bluetooth-Status bis Android 11, Geräte-Sperre, Deinstallation anfragen, Bedienungshilfe, Kontakte, Mediendateien).
-Internet nutzt die App nur für die Update-Prüfung bei GitHub (siehe oben).
+Die optionale wöchentliche Sicherung und die interne Wiederherstellungskopie enthalten
+keine Suchbegriffe und keine Liste der zuletzt gestarteten Apps. Layout und Liste
+versteckter Apps sind in den JSON-Dateien lesbar. Frühere Exporte bleiben auch nach
+dem Abschalten erhalten. Für einen gewählten Speicheranbieter können eigene Regeln
+zur Übertragung und Sicherung gelten.
 
 ## Kontakt
 
-Fragen zum Datenschutz: https://github.com/ra5on/Launcher-TOS/issues
+Bitte stelle Fragen über die [Projektseite](https://github.com/ra5on/Launcher-TOS/issues).
+Veröffentliche dort keine privaten Nachrichten, Kontakte oder Sicherungsdateien.

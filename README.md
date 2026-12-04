@@ -1,16 +1,19 @@
 # Launcher TOS
 
-Ein Homescreen für Menschen, die von einem anderen Smartphone-System zu Android wechseln:
-vertraut, aufgeräumt und einfach zu bedienen, mit eigener Optik. Fast alles ist einstellbar, die
-Standardwerte funktionieren aber ohne Einrichtung. Freie Software (GPLv3), keine Werbung,
-keine Datenerhebung. Netzwerkzugriff ist auf den Update-Abruf von GitHub beschränkt.
+Ein anpassbarer Android-Startbildschirm mit Suche, Widgets und Schnellzugriff.
+Die Standardwerte funktionieren ohne Einrichtung. Freie Software (GPLv3), ohne Werbung und Tracking.
 
-**[Download: neueste Version](https://github.com/ra5on/Launcher-TOS/releases/latest)** · Android 8.0 oder neuer
+**[Neueste Version herunterladen](https://github.com/ra5on/Launcher-TOS/releases/latest)** · Android 8.0 oder neuer
+
+Für Version 1.5.0 genügt **`LauncherTOS-1.5.0.apk`**. Installiere sie für ein Update
+über deine bisherige Version, damit das Layout und die Einstellungen erhalten bleiben.
+Unter **Einstellungen → Extras** kannst du die optionale Zusatz-App nachinstallieren.
+Nur sie enthält die Bedienungshilfe und den Benachrichtigungsdienst.
 
 <p>
   <img src="design/export/store/01-store-homescreen.png" width="24%" alt="Homescreen">
   <img src="design/export/store/02-store-schnellzugriff.png" width="24%" alt="Schnellzugriff">
-  <img src="design/export/store/06-store-benachrichtigungen.png" width="24%" alt="Benachrichtigungen">
+  <img src="design/export/store/06-store-benachrichtigungen.png" width="24%" alt="Benachrichtigungen mit Extras">
   <img src="design/export/store/07-store-raster.png" width="24%" alt="Icons und Raster">
 </p>
 
@@ -24,7 +27,7 @@ keine Datenerhebung. Netzwerkzugriff ist auf den Update-Abruf von GitHub beschr�
 - Original-Icons aller Apps (auch Arbeitsprofil) mit Squircle-Maske (Rundung 0–100 %), Größe,
   Schatten, Hintergrund für ältere Icons (Weiß, Farbe aus Icon, eigene Farbe), Themen-Icons (einfarbig, ab Android 13).
 - Beschriftung je Bereich an/aus, Schriftgröße, -stärke, Zeilen, Textschatten, Schriftfarbe.
-- Badges (Zahl oder Punkt, Rot/Akzent/Farbe aus Icon, pro App abschaltbar, Ordner zeigen die Summe).
+- Mit Extras sind Badges verfügbar (Zahl oder Punkt, Rot/Akzent/Farbe aus Icon, pro App abschaltbar, Ordner zeigen die Summe).
 - Widgets auf einer eigenen Seite ganz links und im Raster (belegen mehrere Zellen).
 
 **Bearbeiten**
@@ -32,22 +35,23 @@ keine Datenerhebung. Netzwerkzugriff ist auf den Update-Abruf von GitHub beschr�
   Mitte auf ein Icon = Ordner, sonst einschieben; ein volles Dock verdrängt ins Raster;
   am Rand verweilen wechselt die Seite. „–“ nimmt vom Homescreen (deinstalliert nicht).
 - „+“ fügt nicht platzierte Apps hinzu, Widget-Knopf fügt Widgets hinzu, Antippen einer App
-  passt Name, einfarbiges Icon und Badge an. Layout sperren verhindert versehentliches Verschieben.
+  passt Name, einfarbiges Icon und mit Extras den Badge an. Layout sperren verhindert versehentliches Verschieben.
 - Ordner mit Vorschau 2×2 oder 3×3, 3–5 Spalten, scrollt bei vielen Apps, Name antippen zum Umbenennen.
 
 **Suche und App-Übersicht**
 - Suche als Overlay: findet Apps auch bei Tippfehlern, mit Umlauten/ß, nach Wortanfängen und
   Anfangsbuchstaben; Treffer hervorgehoben; Rechner; Einstellungen als Treffer; zuletzt gesucht/gestartet
-  (lokal, abschaltbar, löschbar). Kontakte und Medien lassen sich optional einbeziehen.
+  (lokal, abschaltbar, löschbar). Kontakte und Mediendateien lassen sich optional einbeziehen.
+  Die Tastatur schließt beim Ziehen der Trefferliste oder beim Sprung über die Buchstabenleiste.
 - App-Übersicht als letzte Seite rechts: Kategorien (aus den Angaben der Apps, plus „Zuletzt installiert“),
   A–Z-Liste mit Buchstaben-Leiste oder Raster. Lange drücken: Zum Homescreen, Anpassen, App-Info,
-  Badge an/aus, Ausblenden, Deinstallieren. Versteckte Apps optional mit der Geräte-Sperre geschützt.
+  Badge an/aus (mit Extras), Ausblenden, Deinstallieren. Versteckte Apps optional mit der Geräte-Sperre geschützt.
 
 **Panels**
-- Eigene Benachrichtigungsliste (Neu/Früher, nach App gruppiert, Wischen entfernt, Tippen öffnet, Alle löschen).
+- Mit Extras erhältst du eine eigene Benachrichtigungsliste (Neu/Früher, nach App gruppiert, Wischen entfernt, Tippen öffnet, Alle löschen).
 - Schnellzugriff mit Seiten (Steuerung, Verbindungen, Medien, eigene), Elemente in S/M/L,
   bearbeitbar: Taschenlampe, Lautstärke, Helligkeit, Drehsperre, Nicht stören, Energiesparen,
-  Mediensteuerung mit Cover und Ausgabe-Auswahl, Rechner, Kamera, Wecker, QR (Kamera-App).
+  Mediensteuerung mit Cover und Ausgabe-Auswahl (mit Extras), Rechner, Kamera, Wecker, QR (Kamera-App).
 - Glas-Flächen, Unschärfe dahinter (ab Android 12), Hintergrund abdunkeln, Akzentfarbe
   (Vorgaben, aus dem Hintergrund, eigene), Hell/Dunkel/System, Kontrast erhöhen.
 - Die Durchsichtigkeit steuert auch Panel-Flächen, Überschriften, Bedienelemente und Glasordner.
@@ -72,13 +76,13 @@ keine Datenerhebung. Netzwerkzugriff ist auf den Update-Abruf von GitHub beschr�
 
 ## Gesten
 
-Der Wisch vom **oberen Rand** (Randzone 24–64 dp unter der Statusleiste) und der Wisch nach unten
+Der Wisch vom **oberen Rand** (Randzone unter der Statusleiste, 5–40 % der Bildschirmhöhe) und der Wisch nach unten
 in der **Bildschirmmitte** sind getrennte Gesten. Der obere Rand ist geteilt (links/Mitte/rechts,
 Breiten 20–50 %) oder ungeteilt.
 
 | Geste | Vorlage „Launcher TOS“ (Standard) |
 |---|---|
-| Oberer Rand links | eigene Benachrichtigungen |
+| Oberer Rand links | Android-Leiste, mit Extras eigene Benachrichtigungen |
 | Oberer Rand Mitte | Suche |
 | Oberer Rand rechts | eigener Schnellzugriff |
 | Nach unten wischen (Bildschirmmitte) | Suche |
@@ -92,13 +96,42 @@ Suche) und **Eigen** (jede Geste einzeln: eigene oder System-Benachrichtigungen,
 oder System-Schnelleinstellungen, Suche, App-Übersicht, App öffnen, Assistent, nichts). Die Suche bleibt
 immer über die Lupe im Seitenindikator erreichbar.
 
-## Berechtigungen
+## Optionale Zusatz-App
 
-Internet nur für Updates von GitHub (abschaltbar). Besondere Zugriffe sind freiwillig. Die Einrichtung erklärt die wichtigsten Freigaben.
+Wähle **Einstellungen → Extras → Extras aktivieren**. Android kann zuerst die Erlaubnis
+„Unbekannte Apps installieren“ für den Launcher und danach die Bestätigung der Installation verlangen.
+Der Launcher lädt und prüft `LauncherTOS-Extras-1.0.0.apk`. Danach kannst du für
+**Launcher TOS Extras** jeden Zugriff einzeln erlauben, überspringen oder später widerrufen.
+
+| Zugriff der Zusatz-App | Funktion und Grenzen |
+|---|---|
+| Bedienungshilfe | Wischstreifen direkt auf der Statusleiste, auf Wunsch auch in anderen Apps. Die Sperrgeste erfordert Android 9 oder neuer. Android warnt vor Vollzugriff. Der Dienst liest keine Fensterinhalte. Streifen können Berührungen abfangen, und ein Panel kann den Launcher nach vorn holen. |
+| Benachrichtigungszugriff | Eigene Liste, Badges, Antworten und Mediensteuerung. Extras kann auch private Nachrichten lesen und Benachrichtigungen entfernen. Der Launcher erhält die Daten lokal. |
+
+Extras hat keinen Eintrag in der App-Übersicht und keine Internetberechtigung.
+Unter **Einstellungen → Extras** kannst du Updates anstoßen oder die Zusatz-App entfernen.
+Die gespeicherten Gesten und Medienkacheln bleiben erhalten. Beim Wechsel von Version 1.4
+übernimmt Android die alten Freigaben nicht für die Zusatz-App.
+
+### Wenn Android den Zugriff oder die Installation verweigert
+
+- [Play Protect](https://developers.google.com/android/play-protect/warning-dev-guidance)
+  kann Downloads mit diesen sensiblen Diensten blockieren. Eine Installation aus dem Launcher
+  garantiert keine Ausnahme. Lass den Geräteschutz aktiv und melde eine Blockade mit dem Wortlaut,
+  der Android-Version und dem Gerätemodell. Der Launcher funktioniert auch ohne Extras.
+- [Eingeschränkte Einstellungen](https://support.google.com/android/answer/12623953?hl=de)
+  können ab Android 13 nach der Installation einzelne Zugriffe sperren. Prüfe die Herkunft.
+  Nur wenn du der App vertraust und Android die Option anbietet, kannst du in der App-Info von
+  **Launcher TOS Extras** unter ⋮ „Eingeschränkte Einstellungen zulassen“ wählen.
+  Öffne dann die gewünschte Freigabe erneut.
+- [Entwicklerverifizierung](https://developer.android.com/developer-verification) kann je nach Gerät,
+  Region und Vertriebsweg auch Updates betreffen. Google plant die weltweite Ausweitung ab 2027.
+  Für Herausgeber gibt es eine [Checkliste](docs/ENTWICKLERVERIFIZIERUNG.md).
+
+## Berechtigungen der Basis-App
 
 | Berechtigung | Wofür |
 |---|---|
-| Benachrichtigungszugriff (vom Nutzer in den Systemeinstellungen erteilt) | Badges, eigene Benachrichtigungsliste, Mediensteuerung |
 | `ACCESS_NOTIFICATION_POLICY` (vom Nutzer erteilt) | „Nicht stören“ im Schnellzugriff schalten |
 | `WRITE_SETTINGS` (vom Nutzer erteilt) | Helligkeit und Drehsperre im Schnellzugriff |
 | `EXPAND_STATUS_BAR` | System-Benachrichtigungen/-Schnelleinstellungen per Geste aufklappen |
@@ -106,77 +139,82 @@ Internet nur für Updates von GitHub (abschaltbar). Besondere Zugriffe sind frei
 | `BLUETOOTH` (bis Android 11) | Bluetooth-Status anzeigen |
 | `USE_BIOMETRIC` | versteckte Apps mit der Geräte-Sperre schützen (nur wenn eingeschaltet) |
 | `REQUEST_DELETE_PACKAGES` | „Deinstallieren“ im App-Menü (Android fragt immer nach) |
-| `INTERNET` | ausschließlich die Update-Prüfung bei GitHub (`api.github.com`, Download von `github.com`); abschaltbar |
-| `REQUEST_INSTALL_PACKAGES` („Unbekannte Apps installieren“, vom Nutzer erlaubt) | ein geprüftes Update installieren; Android fragt jedes Mal |
-| Bedienungshilfe „Systemweite Wischgesten“ (optional, vom Nutzer in den Bedienungshilfen eingeschaltet) | schmale Streifen auf der Statusleiste: Wisch nach unten öffnet die eigenen Panels, auch in anderen Apps; Android-Leiste öffnen, Bildschirm sperren. Liest keine Fensterinhalte und keine Eingaben, wertet nur den Paketnamen der App im Vordergrund aus (für „nur auf dem Homescreen“). Grenzen: Tipps auf die Streifen gehen nicht an die Statusleiste, in Vollbild-Apps können die Streifen Berührungen oben links/rechts abfangen, ein Panel aus einer anderen App holt Launcher TOS nach vorn |
+| `INTERNET` | Releases bei GitHub prüfen, Updates und Extras auf Wunsch herunterladen |
+| `REQUEST_INSTALL_PACKAGES` | Android die geprüfte APK zur Installation übergeben |
+| `de.umstieg.launcher.permission.BIND_EXTRAS` | Verbindung und Gestenübergabe zwischen gleich signierten Paketen |
 | `READ_CONTACTS` (optional, Standard aus) | Kontakte in der Suche finden |
 | `READ_MEDIA_IMAGES`/`_VIDEO`/`_AUDIO` bzw. `READ_EXTERNAL_STORAGE` bis Android 12 (optional, Standard aus) | Mediendateien in der Suche nach Namen finden |
 
-**Updates:** Launcher TOS fragt (wöchentlich, abschaltbar, oder per „Jetzt suchen“) bei GitHub nach der
-neuesten Version. Vor der Installation prüft die App die SHA-256-Prüfsumme gegen `SHA256SUMS` des Releases
-und das Signaturzertifikat gegen den fest hinterlegten Fingerabdruck
-`2142791d…4a063c`; erst dann bekommt Android die Datei.
+Die Basis-App prüft bei Bedarf auch, ob Extras installiert ist. Unter **Einstellungen → Updates**
+lässt sich die wöchentliche Prüfung ausschalten. „Jetzt suchen“ ruft beide Versionen mit
+einer GitHub-Anfrage ab. Downloads und Installationen beginnen erst auf Wunsch.
+Weitere Informationen stehen in der [Datenschutzerklärung](docs/DATENSCHUTZ.md).
 
-**„Eingeschränkte Einstellungen“ (Android 13+):** Bei Installation aus einer heruntergeladenen Datei sperrt Android
-Benachrichtigungszugriff und Bedienungshilfen, bis man in der App-Info über ⋮ „Eingeschränkte Einstellungen zulassen“ wählt. Die
-Einrichtung erkennt das und zeigt den Weg.
+## Bauen und prüfen
 
-Sichtbar sind nur Apps mit Eintrag in der App-Liste und Widget-Anbieter (Manifest-Abfragen);
-beim ersten Start fragt Launcher TOS die Standard-Apps für Telefon, Nachrichten, Browser und Kamera
-ab, um das Dock vorzubelegen. Haptik läuft ohne Vibrationsberechtigung. Datenschutz: siehe
-[docs/DATENSCHUTZ.md](docs/DATENSCHUTZ.md).
-
-## Bauen
-
-Voraussetzungen: JDK 17 oder neuer, Android SDK mit Plattform 37 (`local.properties` mit `sdk.dir`).
-
-```sh
-./gradlew assembleDebug                 # Debug-APK
-./gradlew assembleRelease               # Release, unsigniert, mit R8
-./gradlew testDebugUnitTest lint        # Tests und Prüfungen
-```
-
-## Veröffentlichen (GitHub)
-
-Launcher TOS erscheint nur auf GitHub unter [Releases](https://github.com/ra5on/Launcher-TOS/releases)
-als signierte APK mit `SHA256SUMS`. Alle Versionen müssen mit **demselben Schlüssel** signiert sein,
-sonst lässt sich ein Update nicht über die installierte App spielen. Der Schlüssel liegt **außerhalb
-des Repos** (Keystores sind per `.gitignore` ausgeschlossen).
-
-```sh
-export LAUNCHERTOS_KEYSTORE=/pfad/zu/launchertos-upload.jks
-export LAUNCHERTOS_KEYSTORE_PASSWORD='…'   # Keystore- und Schlüssel-Passwort
-./gradlew assembleRelease                   # → app/build/outputs/apk/release/app-release.apk
-```
-
-Neue Version: `versionCode`/`versionName` in `app/build.gradle.kts` erhöhen, `CHANGELOG.md` und
-`docs/releases/vX.Y.Z.md` schreiben, signiert bauen, Tag `vX.Y.Z` setzen und die APK als
-`LauncherTOS-X.Y.Z.apk` mit `SHA256SUMS` an das Release hängen. Zertifikat (SHA-256):
-`2142791db9ee6283bbe1b7c05b5205ae96c433e363f4fe78fe71a5486c4a063c`.
-
-Unter **Einstellungen → Updates** kannst du neue Versionen abrufen und die automatische
-Update-Prüfung ausschalten. Alternativ die signierte APK von GitHub herunterladen und über die
-vorhandene Installation installieren. Vorher nicht deinstallieren, damit die lokalen Daten erhalten bleiben.
-
-## Automatische Prüfungen
-
-GitHub Actions prüft bei Push und Pull Request die Übersetzungen, Farben, Unit-Tests, Lint,
-Debug- und Release-Builds. Die Gerätetests laufen auf frischen Emulatoren mit API 34 und 36.
-Die Screenshot-Tests werten Pixel über definierten Hintergrundfarben aus.
-
-Lokal nur auf einem **separaten Testemulator** ausführen. Die Gerätetests ändern dort
-Berechtigungen, Helligkeit, Lautstärke und „Nicht stören“.
+Verwende JDK 21 sowie das Android SDK mit Plattform 37 und Build Tools 37.0.0.
+Setze `ANDROID_HOME` auf den SDK-Pfad. Die gemeinsame Bibliothek `:extras-api` enthält die
+AIDL-Schnittstelle. Die Basis-App lässt sich einzeln mit `./gradlew :app:assembleDebug` bauen.
 
 ```sh
 python3 scripts/check-ui.py
-./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+./gradlew :app:assembleDebug :extras:assembleDebug :app:assembleDebugAndroidTest
+./gradlew :app:testDebugUnitTest :extras:testDebugUnitTest :app:lintDebug :extras:lintDebug
+./gradlew :app:assembleRelease :extras:assembleRelease
+bash scripts/check-manifests.sh
+```
+
+Die Manifestprüfung erwartet standardmäßig beide unsignierten Release-APKs. Für signierte
+Dateien kannst du die beiden Pfade als Argumente angeben. Sie prüft unter anderem,
+dass die Basis keine der beiden sensiblen Dienste und keine SMS-Lese- oder Empfangsrechte
+enthält. Die Extras dürfen keine Internetberechtigung oder App-Übersicht-Aktivität enthalten.
+
+Die CI nutzt Emulatoren mit API 34 und 36 für Gerätetests und prüft die Verbindung auch
+mit R8 und Testsignatur. Verwende lokal einen **separaten Testemulator**. Die Tests ändern
+dort Berechtigungen, Helligkeit, Lautstärke und „Nicht stören“.
+
+```sh
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r extras/build/outputs/apk/debug/extras-debug.apk
 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.deviceTests=true
 ```
 
-Der manuelle Workflow auf einem passenden Versionstag kann zusätzlich eine signierte APK und
-`SHA256SUMS` als Artefakt erzeugen. Dafür die GitHub-Umgebung `release` mit Freigaberegeln
-schützen und dort `LAUNCHERTOS_KEYSTORE_BASE64` und `LAUNCHERTOS_KEYSTORE_PASSWORD` hinterlegen.
-Der Job prüft Version und Zertifikat. Er veröffentlicht kein Release.
+## Veröffentlichen auf GitHub
+
+Das [GitHub-Release](https://github.com/ra5on/Launcher-TOS/releases) trägt den Tag
+der Basis-App. Für `v1.5.0` gehören diese drei Dateien zusammen.
+
+| Datei | Paket und Versionscode |
+|---|---|
+| `LauncherTOS-1.5.0.apk` | `de.umstieg.launcher` · 150 |
+| `LauncherTOS-Extras-1.0.0.apk` | `de.umstieg.launcher.extras` · 100 |
+| `SHA256SUMS` | Eine SHA-256-Prüfsumme je signierter APK mit exaktem Dateinamen |
+
+1. Passe `versionName` und `versionCode` je geändertem Modul an. Für `X.Y.Z` gilt
+   `100 × X + 10 × Y + Z`, mit Y und Z von 0 bis 9. Auch bei einem reinen Extras-Update
+   braucht der Launcher einen neuen Patch-Tag. Unveränderte Extras behalten ihre Version.
+   Aktualisiere `CHANGELOG.md` und `docs/releases/vX.Y.Z.md`.
+2. Starte den [Android-Workflow](.github/workflows/android.yml) manuell auf dem passenden Tag
+   `vX.Y.Z`. Schütze die GitHub-Umgebung `release` mit Freigaberegeln. Für beide APKs
+   gelten die bisherigen Secrets `LAUNCHERTOS_KEYSTORE_BASE64` und `LAUNCHERTOS_KEYSTORE_PASSWORD`.
+   Lokal verwenden beide Module `LAUNCHERTOS_KEYSTORE` und `LAUNCHERTOS_KEYSTORE_PASSWORD`.
+   Private Schlüssel bleiben außerhalb des Repos.
+3. Der Workflow kontrolliert Paket, Versionscode, Versionsname und genau einen Signierer je APK.
+   Er erzeugt das Artefakt `signed-release`. Prüfe die Dateien nach dem Entpacken erneut und
+   veröffentliche nach Freigabe alle drei gemeinsam. Der Workflow legt selbst kein Release an.
+   `releases/latest` muss immer ein Launcher-Release liefern.
+
+```sh
+sha256sum -c SHA256SUMS
+apksigner verify --verbose --print-certs LauncherTOS-1.5.0.apk
+apksigner verify --verbose --print-certs LauncherTOS-Extras-1.0.0.apk
+```
+
+Für beide APKs muss der SHA-256-Fingerabdruck des einzigen Signierers
+`2142791db9ee6283bbe1b7c05b5205ae96c433e363f4fe78fe71a5486c4a063c` lauten.
+
+Der Updater prüft zusätzlich zur Dateiprüfsumme den Paketnamen, die Version und den Signierer.
+Das Dateiformat bleibt mit dem Updater von 1.4.0 kompatibel.
 
 ## Demo-Apps für Screenshots
 
@@ -208,8 +246,8 @@ lange drücken → Zahnrad → „Standard-Launcher“, oder in den Android-Eins
 
 - WLAN, Mobile Daten, Bluetooth (ab Android 13), Flugmodus, Hotspot, NFC und Standort dürfen Apps
   nicht direkt schalten: die Elemente zeigen den Zustand und öffnen das passende System-Panel.
-- Die System-Leiste lässt sich nur über eine nicht öffentliche Schnittstelle aufklappen; geht das auf
-  einem Gerät nicht, erscheint ein Hinweis (bewusst ohne Bedienungshilfe-Dienst).
+- Zum Aufklappen der Systemleiste nutzt der Launcher die aktive Bedienungshilfe der Extras
+  oder die Statusleistenschnittstelle. Unterstützt das Gerät beides nicht, erscheint ein Hinweis.
 - Echte Unschärfe gibt es erst ab Android 12 und nur, wenn das Gerät Fenster-Unschärfe erlaubt;
   darunter wird halbtransparent abgedunkelt.
 - Ohne Benachrichtigungszugriff keine Badges, keine eigene Liste und keine Mediensteuerung.
@@ -221,7 +259,6 @@ lange drücken → Zahnrad → „Standard-Launcher“, oder in den Android-Eins
 - Icon-Pakete (pro App überschreibbar)
 - Profile („Arbeit“, „Freizeit“, „Einfach“) und automatische tägliche Sicherung
 - Mehrere Dock-Seiten, Zwei-Finger-Zoom in eine Seitenübersicht
-- „Bildschirm sperren“ als Geste (bräuchte einen Bedienungshilfe-Dienst)
 - Schnellzugriff per Ziehen sortieren (bisher Pfeile), eigene Kategorien in der App-Übersicht
 
 ## Lizenz
