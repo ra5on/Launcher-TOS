@@ -16,6 +16,17 @@ if grep -E 'android.permission.INTERNET|android.intent.category.LAUNCHER|READ_SM
     echo 'Unexpected permission or activity in Launcher TOS Extras' >&2
     exit 1
 fi
+# Nur der Launcher darf die IPC-Berechtigung definieren. 0x2 = PROTECTION_SIGNATURE.
+check_ipc_permission() {
+    awk -v expected="$1" '
+        /E: / { defining = /E: permission /; ipc = 0 }
+        defining && /:name.*="de\.umstieg\.launcher\.permission\.BIND_EXTRAS"/ { ipc = 1; count++ }
+        ipc && /:protectionLevel.*=0x00000002$/ { protected_count++ }
+        END { exit !(count + 0 == expected && protected_count + 0 == expected) }
+    '
+}
+check_ipc_permission 1 <<< "$app"
+check_ipc_permission 0 <<< "$extras"
 for permission in BIND_ACCESSIBILITY_SERVICE BIND_NOTIFICATION_LISTENER_SERVICE BIND_EXTRAS; do
     test "$(grep -c ":permission(.*\.$permission\"" <<< "$extras")" -eq 1
 done
