@@ -101,7 +101,7 @@ fun NotificationPanel(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppI
     val context = LocalContext.current
     val extras by vm.extras.state.collectAsStateWithLifecycle()
     if (!extras.ready) return
-    val granted = extras.listenerEnabled
+    val granted = extras.listenerEnabled && extras.listenerConnected
     val all by vm.extras.notifications.notifications.collectAsStateWithLifecycle()
     val media by vm.media.sessions.collectAsStateWithLifecycle()
     DisposableEffect(Unit) { onDispose { lastSeen = System.currentTimeMillis() } }
@@ -145,6 +145,11 @@ fun NotificationPanel(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppI
             maxLines = 1,
             modifier = Modifier.padding(top = 4.dp, bottom = 10.dp).semantics { heading() },
         )
+        if (!granted && extras.listenerEnabled) {
+            Text(stringResource(R.string.extras_service_waiting), color = Tos.Content)
+            PillButton(stringResource(R.string.extras_reconnect), accent = true) { vm.extras.refresh() }
+            return@Column
+        }
         if (!granted) {
             ListenerExplanation(onAllow = { vm.requestListenerAccess(context) }, onSystem = {
                 vm.showOverlay(Overlay.NONE)

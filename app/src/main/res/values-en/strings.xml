@@ -459,7 +459,6 @@
     <string name="updates_available">Version %1$s is available.</string>
     <string name="updates_downloading">Downloading… %1$d %%</string>
     <string name="updates_verifying">Checking checksum and signature…</string>
-    <string name="updates_installing">Installing. Android will ask for confirmation.</string>
     <string name="updates_needs_permission">Allow Launcher TOS to install unknown apps to continue.</string>
     <string name="updates_failed_network">GitHub is currently unavailable.</string>
     <string name="updates_failed_checksum">Checksum mismatch. The damaged file was discarded.</string>
@@ -471,11 +470,10 @@
     <string name="updates_install">Install version %1$s</string>
     <string name="updates_install_summary">Download, verify the checksum and signature, then install</string>
     <string name="updates_allow_install">Allow installation of unknown apps</string>
-    <string name="updates_allow_install_summary">Required only for updates from within Launcher TOS</string>
     <string name="updates_changelog">New in this version</string>
     <string name="setting_auto_update">Check automatically</string>
     <string name="setting_auto_update_summary">Check weekly when opening the launcher and show available updates</string>
-    <string name="updates_privacy">Launcher TOS connects to GitHub only for updates. Search history, layout and other app data stay on this device.</string>
+    <string name="updates_privacy">The launcher checks GitHub for new releases and downloads updates or Extras on request. It does not send your layout, search history or notifications.</string>
     <string name="update_card">Update %1$s available</string>
     <string name="perm_internet_title">Internet for updates and Extras</string>
     <string name="perm_internet_text">The launcher checks GitHub releases and downloads updates or Extras on request. Turn off automatic checks under Updates.</string>
@@ -501,7 +499,6 @@
     <string name="setup_install_text">Android requires permission to install unknown apps. You can grant it later.</string>
     <string name="setup_allow">Allow</string>
     <string name="setup_later">Later</string>
-    <string name="setup_open_app_info">Open app info</string>
     <string name="setup_gestures_title">Three gestures to get started</string>
     <string name="setup_gestures_statusbar">Android status bar</string>
     <string name="setup_gestures_text">Swipe from the status bar to open Android controls or start just below it for Launcher TOS. Touch and hold to edit.</string>
@@ -652,7 +649,6 @@
     <string name="setting_system_gestures">System-wide gestures</string>
     <string name="setting_system_gestures_summary">The Launcher TOS Extras accessibility service lets you swipe from the status bar even in other apps. It does not read window content.</string>
     <string name="system_gestures_enable">Enable accessibility service</string>
-    <string name="system_gestures_open">Open accessibility settings</string>
     <string name="setting_system_gesture_mode">Area</string>
     <string name="system_gesture_split">Left + right</string>
     <string name="system_gesture_full">Full width</string>

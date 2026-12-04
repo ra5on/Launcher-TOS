@@ -146,7 +146,7 @@ fun HomeScreen(vm: HomeViewModel, isDefault: Boolean, actions: HomeActions) {
     val d = data ?: return
     val extras by vm.extras.state.collectAsStateWithLifecycle()
     val s = remember(d.settings, extras.ready, extras.a11yConnected) {
-        GestureClassifier.visibleSettings(d.settings.effective(), extras.ready, extras.a11yConnected)
+        GestureClassifier.visibleSettings(d.settings.effective(), extras.ready, extras.a11yConnected && android.os.Build.VERSION.SDK_INT >= 28)
     }
     val dark = isDark(s.theme)
     TosTheme(dark = dark, style = styleFor(s, actions.wallpaperColor, actions.systemReduceMotion, actions.lightWallpaper, dark)) {

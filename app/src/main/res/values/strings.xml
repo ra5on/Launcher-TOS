@@ -507,7 +507,6 @@
     <string name="updates_available">Version %1$s ist verfügbar.</string>
     <string name="updates_downloading">Wird geladen … %1$d %%</string>
     <string name="updates_verifying">Prüfsumme und Signatur werden geprüft …</string>
-    <string name="updates_installing">Wird installiert – Android fragt gleich nach.</string>
     <string name="updates_needs_permission">Für die Installation muss Launcher TOS „Unbekannte Apps installieren“ dürfen.</string>
     <string name="updates_failed_network">GitHub ist gerade nicht erreichbar.</string>
     <string name="updates_failed_checksum">Die Datei ist beschädigt (Prüfsumme stimmt nicht) und wurde verworfen.</string>
@@ -519,11 +518,10 @@
     <string name="updates_install">Version %1$s installieren</string>
     <string name="updates_install_summary">Laden, Prüfsumme und Signatur prüfen, dann installieren</string>
     <string name="updates_allow_install">„Unbekannte Apps installieren“ erlauben</string>
-    <string name="updates_allow_install_summary">Nur nötig, damit Launcher TOS sich selbst aktualisieren kann</string>
     <string name="updates_changelog">Neu in dieser Version</string>
     <string name="setting_auto_update">Automatisch prüfen</string>
     <string name="setting_auto_update_summary">Einmal pro Woche beim Öffnen; ein Hinweis erscheint, wenn es etwas Neues gibt</string>
-    <string name="updates_privacy">Launcher TOS verbindet sich selbst nur für Updates mit GitHub. Suchverlauf, Layout und andere App-Daten bleiben auf diesem Gerät.</string>
+    <string name="updates_privacy">Bei GitHub prüft der Launcher neue Versionen und lädt auf Wunsch Updates oder Extras. Layout, Suchverlauf und Benachrichtigungen werden dabei nicht übertragen.</string>
     <string name="update_card">Update %1$s verfügbar</string>
 
     <string name="perm_internet_title">Internet für Updates und Extras</string>
@@ -552,7 +550,6 @@
     <string name="setup_install_text">Android verlangt dafür die Erlaubnis „Unbekannte Apps installieren“. Du kannst sie auch später erteilen.</string>
     <string name="setup_allow">Erlauben</string>
     <string name="setup_later">Später</string>
-    <string name="setup_open_app_info">App-Info öffnen</string>
     <string name="setup_gestures_title">Drei Gesten genügen</string>
     <string name="setup_gestures_statusbar">Statusleiste: Android</string>
     <string name="setup_gestures_text">Ein Wisch aus der Statusleiste öffnet Android. Etwas tiefer beginnen: Launcher TOS. Lange drücken startet das Bearbeiten.</string>
@@ -703,7 +700,6 @@
     <string name="setting_system_gestures">Systemweite Wischgesten</string>
     <string name="setting_system_gestures_summary">Mit der Bedienungshilfe von Launcher TOS Extras direkt auf der Statusleiste wischen, auch in anderen Apps. Der Dienst liest keine Fensterinhalte.</string>
     <string name="system_gestures_enable">Bedienungshilfe einschalten</string>
-    <string name="system_gestures_open">Bedienungshilfen öffnen</string>
     <string name="setting_system_gesture_mode">Bereich</string>
     <string name="system_gesture_split">Links + rechts</string>
     <string name="system_gesture_full">Ganze Breite</string>

@@ -178,7 +178,7 @@ private enum class Choice { COLUMNS, SIZE, WIDGETS, DRAWER, EDGE, MIDDLE, THEME 
 @Composable
 fun SimpleOverview(d: LauncherData, vm: SettingsViewModel, actions: SettingsActions, open: (Section) -> Unit) {
     val extras by vm.extras.state.collectAsStateWithLifecycle()
-    val s = GestureClassifier.visibleSettings(d.settings, extras.ready, extras.a11yConnected)
+    val s = GestureClassifier.visibleSettings(d.settings, extras.ready, extras.a11yConnected && android.os.Build.VERSION.SDK_INT >= 28)
     var choice by remember { mutableStateOf<Choice?>(null) }
     val sideName: @Composable (PageSide) -> String = {
         stringResource(
