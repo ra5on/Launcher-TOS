@@ -10,7 +10,9 @@ import android.content.Intent
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.location.LocationManager
-import android.media.AudioManager
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.launch
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.nfc.NfcAdapter
@@ -33,7 +35,7 @@ enum class Requirement { NONE, WRITE_SETTINGS, NOTIFICATION_POLICY, NOTIFICATION
 
 /** Zustand eines Elements: an/aus/unbekannt plus optionaler Hinweis-Schlüssel. */
 data class TileStatus(val active: Boolean?, val detail: Detail = Detail.NONE) {
-    enum class Detail { NONE, CONNECTED, DISCONNECTED, ON, OFF, UNKNOWN }
+    enum class Detail { NONE, CONNECTED, DISCONNECTED, ON, OFF, UNKNOWN, WIFI_IDLE, LAUNCHER, SYSTEM, AVAILABLE, UNAVAILABLE }
 }
 
 /**
@@ -44,7 +46,8 @@ data class TileStatus(val active: Boolean?, val detail: Detail = Detail.NONE) {
 class SystemControls(context: Context) {
     private val ctx = context.applicationContext
     private val camera = ctx.getSystemService(CameraManager::class.java)
-    private val audio = ctx.getSystemService(AudioManager::class.java)
+    val sliders = DeviceSliders(ctx)
+    val quiet = QuietMode(ctx)
     private val notifications = ctx.getSystemService(NotificationManager::class.java)
 
     private val _torch = MutableStateFlow(false)
@@ -58,13 +61,17 @@ class SystemControls(context: Context) {
             }
             camera.registerTorchCallback(
                 object : CameraManager.TorchCallback() {
+                    override fun onTorchModeUnavailable(cameraId: String) {
+                        if (cameraId == torchId) _torch.value = false
+                    }
+
                     override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
                         if (cameraId == torchId) _torch.value = enabled
                     }
                 },
                 Handler(Looper.getMainLooper()),
             )
-        }
+        }.onFailure { Log.w(TAG, "Torch unavailable", it) }
     }
 
     val hasTorch: Boolean get() = torchId != null
@@ -109,10 +116,7 @@ class SystemControls(context: Context) {
                 TileStatus(on, onOff(on))
             }
             QsTile.FLASHLIGHT -> TileStatus(_torch.value, onOff(_torch.value))
-            QsTile.DND -> {
-                val on = notifications.currentInterruptionFilter > NotificationManager.INTERRUPTION_FILTER_ALL
-                TileStatus(on, onOff(on))
-            }
+            QsTile.DND -> quiet.status()
             QsTile.ROTATION -> {
                 val auto = Settings.System.getInt(ctx.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 1) == 1
                 // „Drehsperre an“ = automatisches Drehen aus.
@@ -126,55 +130,53 @@ class SystemControls(context: Context) {
 
     private fun connected(transport: Int): TileStatus {
         val cm = ctx.getSystemService(ConnectivityManager::class.java)
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
-        val on = caps?.hasTransport(transport) == true
-        return TileStatus(on, if (on) TileStatus.Detail.CONNECTED else TileStatus.Detail.DISCONNECTED)
+        @Suppress("DEPRECATION")
+        val connected = cm.allNetworks.any { network ->
+            cm.getNetworkCapabilities(network)?.let { caps ->
+                caps.hasTransport(transport) && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            } == true
+        }
+        return when {
+            transport == NetworkCapabilities.TRANSPORT_CELLULAR ->
+                TileStatus(connected, if (connected) TileStatus.Detail.AVAILABLE else TileStatus.Detail.UNAVAILABLE)
+            connected -> TileStatus(true, TileStatus.Detail.CONNECTED)
+            ctx.getSystemService(android.net.wifi.WifiManager::class.java).isWifiEnabled ->
+                TileStatus(true, TileStatus.Detail.WIFI_IDLE)
+            else -> TileStatus(false, TileStatus.Detail.OFF)
+        }
     }
+
+    /** Public callbacks plus a fallback for tiles without change notifications. */
+    val changes = kotlinx.coroutines.flow.callbackFlow {
+        val cm = ctx.getSystemService(ConnectivityManager::class.java)
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: android.net.Network, caps: NetworkCapabilities) { trySend(Unit) }
+            override fun onLost(network: android.net.Network) { trySend(Unit) }
+        }
+        val registered = runCatching {
+            cm.registerNetworkCallback(android.net.NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build(), callback)
+        }.onFailure { Log.w(TAG, "Network callback unavailable", it) }.isSuccess
+        val timer = launch {
+            while (true) { trySend(Unit); kotlinx.coroutines.delay(2_000) }
+        }
+        awaitClose {
+            timer.cancel()
+            if (registered) cm.unregisterNetworkCallback(callback)
+        }
+    }.conflate()
 
     // ---------- Schalten ----------
 
     fun setTorch(on: Boolean): Boolean = runCatching {
         camera.setTorchMode(torchId ?: return false, on)
         true
-    }.getOrDefault(false)
-
-    fun setDnd(on: Boolean): Boolean {
-        if (!hasPolicyAccess()) return false
-        notifications.setInterruptionFilter(
-            if (on) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL,
-        )
-        return true
-    }
+    }.onFailure { Log.w(TAG, "Torch rejected", it) }.getOrDefault(false)
 
     fun setRotationLock(locked: Boolean): Boolean {
         if (!canWriteSettings()) return false
         return runCatching { Settings.System.putInt(ctx.contentResolver, Settings.System.ACCELEROMETER_ROTATION, if (locked) 0 else 1) }
-            .getOrDefault(false)
-    }
-
-    /** Helligkeit 0..1 (Systemwert 0..255). */
-    fun brightness(): Float = runCatching {
-        Settings.System.getInt(ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS) / 255f
-    }.getOrDefault(0.5f)
-
-    fun setBrightness(value: Float): Boolean {
-        if (!canWriteSettings()) return false
-        return runCatching {
-            Settings.System.putInt(ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
-            Settings.System.putInt(ctx.contentResolver, Settings.System.SCREEN_BRIGHTNESS, (value.coerceIn(0.02f, 1f) * 255).toInt())
-        }.getOrDefault(false)
-    }
-
-    fun volume(): Float {
-        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-        return audio.getStreamVolume(AudioManager.STREAM_MUSIC) / max.toFloat()
-    }
-
-    fun setVolume(value: Float) {
-        runCatching {
-            val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-            audio.setStreamVolume(AudioManager.STREAM_MUSIC, (value.coerceIn(0f, 1f) * max).toInt(), 0)
-        }
+            .onFailure { Log.w(TAG, "Rotation rejected", it) }.getOrDefault(false)
     }
 
     // ---------- Seiten und Apps öffnen ----------
@@ -191,7 +193,7 @@ class SystemControls(context: Context) {
         QsTile.BATTERY_SAVER -> Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
         QsTile.BRIGHTNESS, QsTile.ROTATION -> Intent(Settings.ACTION_DISPLAY_SETTINGS)
         QsTile.VOLUME -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) Intent(Settings.Panel.ACTION_VOLUME) else Intent(Settings.ACTION_SOUND_SETTINGS)
-        QsTile.DND -> Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+        QsTile.DND -> Intent("android.settings.ZEN_MODE_SETTINGS")
         QsTile.CALCULATOR -> Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALCULATOR)
         QsTile.CAMERA -> Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
         QsTile.ALARM -> Intent(AlarmClock.ACTION_SHOW_ALARMS)
@@ -212,6 +214,10 @@ class SystemControls(context: Context) {
         context.startActivity(Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
     }.onFailure { Log.w(TAG, "Kein Ziel für ${intent.action}", it) }.getOrDefault(false)
+
+    fun unavailable(message: Int = de.umstieg.launcher.R.string.qs_failed) {
+        android.widget.Toast.makeText(ctx, message, android.widget.Toast.LENGTH_SHORT).show()
+    }
 
     /** Assistent des Systems (Standard für „Doppeltipp unten“). */
     fun openAssistant(context: Context): Boolean =

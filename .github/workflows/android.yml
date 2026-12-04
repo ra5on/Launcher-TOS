@@ -1,0 +1,100 @@
+name: Android
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: python3 scripts/check-ui.py
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"'
+      - run: ./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-apks
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/androidTest/debug/*.apk
+          if-no-files-found: error
+          retention-days: 3
+      - if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      matrix:
+        api: [34, 36]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: test-apks
+      - name: Allow the runner to use KVM
+        run: sudo chown "$USER" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: default
+          profile: pixel_6
+          script: |
+            adb install debug/app-debug.apk
+            adb install androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w -e deviceTests true de.umstieg.launcher.test/androidx.test.runner.AndroidJUnitRunner | tee results
+            grep -Eq '^OK \([1-9][0-9]* tests?\)' results
+
+  signed-apk:
+    needs: [build, emulator]
+    if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: release
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"'
+      - name: Sign the verified tag and check the publisher certificate
+        env:
+          KEYSTORE: ${{ secrets.LAUNCHERTOS_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.LAUNCHERTOS_KEYSTORE_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          version="${GITHUB_REF_NAME#v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          "$tools/aapt" dump badging app-release-unsigned.apk > manifest
+          grep -F "versionName='$version'" manifest
+          key="$RUNNER_TEMP/launcher.jks"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 -d > "$key"
+          apk="LauncherTOS-$version.apk"
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias launchertos-upload --ks-pass env:PASSWORD --key-pass env:PASSWORD --out "$apk" app-release-unsigned.apk
+          "$tools/apksigner" verify --print-certs "$apk" > cert
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 2142791db9ee6283bbe1b7c05b5205ae96c433e363f4fe78fe71a5486c4a063c' cert
+          sha256sum "$apk" > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-release
+          path: |
+            LauncherTOS-*.apk
+            SHA256SUMS
+          if-no-files-found: error

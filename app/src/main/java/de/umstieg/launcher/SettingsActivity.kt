@@ -110,7 +110,7 @@ class SettingsActivity : ComponentActivity() {
                 openIntent = { intent -> runCatching { startActivity(Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
             )
         }
-        val style = settings?.let { styleFor(it, null, false) } ?: de.umstieg.launcher.ui.theme.TosStyle()
+        val style = settings?.let { styleFor(it, null, false, dark = dark) } ?: de.umstieg.launcher.ui.theme.TosStyle()
         TosTheme(dark = dark, style = style) {
             SettingsScreen(vm, isDefault, versionName(), start, ::loadLicenses, actions)
         }

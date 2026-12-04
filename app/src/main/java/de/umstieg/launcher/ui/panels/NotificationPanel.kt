@@ -2,17 +2,14 @@ package de.umstieg.launcher.ui.panels
 
 import android.app.Notification
 import android.service.notification.StatusBarNotification
+import android.text.format.DateFormat
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.ui.semantics.Role
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.AlertDialog
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,10 +28,13 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -49,13 +49,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -73,24 +76,23 @@ import de.umstieg.launcher.R
 import de.umstieg.launcher.core.AppKey
 import de.umstieg.launcher.core.LauncherData
 import de.umstieg.launcher.core.RelativeTime
+import de.umstieg.launcher.core.iconOptions
 import de.umstieg.launcher.data.AppInfo
 import de.umstieg.launcher.data.NotificationCenter
 import de.umstieg.launcher.ui.home.HomeViewModel
 import de.umstieg.launcher.ui.home.Overlay
 import de.umstieg.launcher.ui.icons.AppIconImage
 import de.umstieg.launcher.ui.icons.SuperellipseShape
-import de.umstieg.launcher.core.iconOptions
 import de.umstieg.launcher.ui.theme.Inter
+import de.umstieg.launcher.ui.theme.LocalPanelColors
 import de.umstieg.launcher.ui.theme.Tos
 import de.umstieg.launcher.ui.theme.glass
+import java.text.SimpleDateFormat
+import java.util.Date
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.roundToInt
 
 /** Zeitpunkt, an dem die Liste zuletzt geschlossen wurde („Neu“ = danach gepostet). */
 private var lastSeen = 0L
@@ -117,14 +119,17 @@ fun NotificationPanel(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppI
     Column(
         Modifier
             .fillMaxSize()
-            .background(if (de.umstieg.launcher.ui.theme.LocalTosStyle.current.lightWallpaper) Color(0xD90B0F16) else Color(0x990B0F16))
+            .background(Tos.Panel)
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(horizontal = 16.dp),
     ) {
         // Kopf: Datum und kleine Knöpfe in einer Zeile, darunter der Titel über die ganze Breite.
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            val date = remember { SimpleDateFormat("EEEE, d. MMMM", Locale.GERMAN).format(Date()) }
-            Text(date, style = TextStyle(fontFamily = Inter, fontSize = 12.sp, color = Tos.Ink2), modifier = Modifier.weight(1f))
+            val locale = LocalConfiguration.current.locales[0]
+            val date = remember(locale) {
+                SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEEMMMMd"), locale).format(Date())
+            }
+            Text(date, style = TextStyle(fontFamily = Inter, fontSize = 12.sp, color = Tos.Secondary), modifier = Modifier.weight(1f))
             if (granted && visible.isNotEmpty()) {
                 SmallPill(R.drawable.ic_lucide_list_x, stringResource(R.string.notifications_clear_all)) { NotificationCenter.cancelAll() }
                 Spacer(Modifier.width(6.dp))
@@ -137,21 +142,21 @@ fun NotificationPanel(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppI
         }
         Text(
             stringResource(R.string.notifications_title),
-            style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Tos.Ink),
+            style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Tos.Content),
             maxLines = 1,
             modifier = Modifier.padding(top = 4.dp, bottom = 10.dp).semantics { heading() },
         )
         if (!granted) {
             ListenerExplanation(onAllow = { vm.requestListenerAccess(context) }, onSystem = {
                 vm.showOverlay(Overlay.NONE)
-                vm.system.expandStatusBar(false)
+                if (!vm.system.expandStatusBar(false)) vm.system.unavailable()
             })
             return@Column
         }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
             // Medien ganz oben als kompakte Karte.
-            media.firstOrNull()?.let { info ->
-                item(key = "media") { MediaCard(info, false, vm) {} }
+            if (media.isNotEmpty()) {
+                item(key = "media") { MediaCards(media, false, vm) {} }
             }
             if (visible.isEmpty()) {
                 item(key = "empty") {
@@ -159,9 +164,9 @@ fun NotificationPanel(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppI
                         Modifier.fillMaxWidth().padding(top = 8.dp).glass(RoundedCornerShape(18.dp), Tos.Glass, Tos.GlassLine).padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(painterResource(R.drawable.ic_lucide_bell_off), null, tint = Tos.Ink2, modifier = Modifier.size(18.dp))
+                        Icon(painterResource(R.drawable.ic_lucide_bell_off), null, tint = Tos.Secondary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(10.dp))
-                        Text(stringResource(R.string.notifications_empty), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Tos.Ink2))
+                        Text(stringResource(R.string.notifications_empty), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Tos.Secondary))
                     }
                 }
             }
@@ -176,19 +181,19 @@ fun NotificationPanel(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppI
                             val name = app?.label ?: fallbackAppName(context, first.packageName) ?: stringResource(R.string.notifications_system)
                             Text(
                                 "${name.uppercase()} · ${group.size}",
-                                style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = 0.6.sp, color = Tos.Ink3),
+                                style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, letterSpacing = 0.6.sp, color = Tos.Muted),
                                 modifier = Modifier.weight(1f),
                             )
                             if (open) {
                                 Text(
                                     stringResource(R.string.notifications_collapse),
-                                    style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = Tos.Ink2),
+                                    style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = Tos.Secondary),
                                     modifier = Modifier.clip(Tos.PillShape).clickable { expanded[first.packageName] = false }.padding(horizontal = 8.dp, vertical = 6.dp),
                                 )
                             }
                             Text(
                                 stringResource(R.string.notifications_clear_group),
-                                style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = Tos.Ink2),
+                                style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = Tos.Secondary),
                                 modifier = Modifier.clip(Tos.PillShape).clickable { NotificationCenter.cancel(group.filter { it.isClearable }.map { it.key }) }
                                     .padding(horizontal = 8.dp, vertical = 6.dp),
                             )
@@ -205,8 +210,8 @@ fun NotificationPanel(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppI
                         } else {
                             Box {
                                 // Angedeutete Karten des Stapels.
-                                Box(Modifier.matchParentSize().padding(horizontal = 18.dp).offset(y = 10.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.06f)))
-                                Box(Modifier.matchParentSize().padding(horizontal = 9.dp).offset(y = 5.dp).clip(RoundedCornerShape(17.dp)).background(Color.White.copy(alpha = 0.09f)))
+                                Box(Modifier.matchParentSize().padding(horizontal = 18.dp).offset(y = 10.dp).clip(RoundedCornerShape(16.dp)).background(Tos.GlassStrong))
+                                Box(Modifier.matchParentSize().padding(horizontal = 9.dp).offset(y = 5.dp).clip(RoundedCornerShape(17.dp)).background(Tos.GlassStrong))
                                 NotificationCard(vm, d, first, app, shape, count = group.size, onOptions = { options = first }) { expanded[first.packageName] = true }
                             }
                             Spacer(Modifier.height(6.dp))
@@ -214,7 +219,7 @@ fun NotificationPanel(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppI
                     }
                 }
             }
-            item { Text(stringResource(R.string.notifications_hint), style = TextStyle(fontFamily = Inter, fontSize = 11.sp, color = Tos.Ink3), modifier = Modifier.padding(6.dp)) }
+            item { Text(stringResource(R.string.notifications_hint), style = TextStyle(fontFamily = Inter, fontSize = 11.sp, color = Tos.Muted), modifier = Modifier.padding(6.dp)) }
             item { Spacer(Modifier.height(40.dp)) }
         }
     }
@@ -228,9 +233,9 @@ private fun SmallPill(icon: Int, text: String, onClick: () -> Unit) {
         Modifier.height(30.dp).glass(Tos.PillShape, Tos.GlassControl, Tos.GlassLine).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(icon), null, tint = Tos.Ink, modifier = Modifier.size(14.dp))
+        Icon(painterResource(icon), null, tint = Tos.Content, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(6.dp))
-        Text(text, style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, color = Tos.Ink))
+        Text(text, style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, color = Tos.Content))
     }
 }
 
@@ -275,14 +280,18 @@ internal fun fallbackAppName(context: android.content.Context, pkg: String): Str
     return pkg.substringAfterLast('.').replaceFirstChar { it.uppercase() }
 }
 
-/** Deutsche Zeitangabe unabhängig von der Systemsprache. */
+/** Zeitangabe in der Sprache des Geräts. */
 @Composable
 private fun relativeTimeText(t: RelativeTime): String = when (t) {
     RelativeTime.Now -> stringResource(R.string.time_now)
     is RelativeTime.Minutes -> stringResource(R.string.time_minutes, t.n)
     is RelativeTime.Hours -> stringResource(R.string.time_hours, t.n)
     RelativeTime.Yesterday -> stringResource(R.string.time_yesterday)
-    is RelativeTime.Date -> t.date.format(java.time.format.DateTimeFormatter.ofPattern("d. MMM", Locale.GERMAN))
+    is RelativeTime.Date -> {
+        val locale = LocalConfiguration.current.locales[0]
+        val pattern = DateFormat.getBestDateTimePattern(locale, "MMMd")
+        t.date.format(java.time.format.DateTimeFormatter.ofPattern(pattern, locale))
+    }
 }
 
 /** Erklärt, wofür der Benachrichtigungszugriff dient, und führt zu den Systemeinstellungen. */
@@ -291,9 +300,9 @@ fun ListenerExplanation(onAllow: () -> Unit, onSystem: (() -> Unit)?) {
     Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(26.dp), Tos.Glass, Tos.GlassLine).padding(20.dp)) {
         Icon(painterResource(R.drawable.ic_lucide_bell), null, tint = Tos.Accent, modifier = Modifier.size(28.dp))
         Spacer(Modifier.height(10.dp))
-        Text(stringResource(R.string.listener_title), style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = Tos.Ink))
+        Text(stringResource(R.string.listener_title), style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = Tos.Content))
         Spacer(Modifier.height(6.dp))
-        Text(stringResource(R.string.listener_text), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, lineHeight = 21.sp, color = Tos.Ink2))
+        Text(stringResource(R.string.listener_text), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, lineHeight = 21.sp, color = Tos.Secondary))
         Spacer(Modifier.height(14.dp))
         PillButton(stringResource(R.string.listener_allow), accent = true, onClick = onAllow)
         if (onSystem != null) {
@@ -309,12 +318,12 @@ fun PillButton(text: String, accent: Boolean, modifier: Modifier = Modifier, onC
         modifier
             .defaultMinSize(minHeight = 48.dp)
             .clip(Tos.PillShape)
-            .background(if (accent) Tos.Accent else Color.White.copy(alpha = 0.14f))
+            .background(if (accent) Tos.Accent else Tos.GlassStrong)
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = if (accent) Tos.AccentInk else Tos.Ink))
+        Text(text, style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = if (accent) Tos.AccentInk else Tos.Content))
     }
 }
 
@@ -377,13 +386,13 @@ private fun NotificationCard(
         if (offset.value != 0f) {
             val left = offset.value < 0
             Row(
-                Modifier.matchParentSize().clip(cardShape).background(if (left) Tos.Danger else Color.White.copy(alpha = 0.18f)).padding(horizontal = 18.dp),
+                Modifier.matchParentSize().clip(cardShape).background(if (left) Tos.Danger else Tos.GlassStrong).padding(horizontal = 18.dp),
                 horizontalArrangement = if (left) Arrangement.End else Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(painterResource(if (left) R.drawable.ic_lucide_trash_2 else R.drawable.ic_lucide_sliders_horizontal), null, tint = Color.White, modifier = Modifier.size(16.dp))
+                Icon(painterResource(if (left) R.drawable.ic_lucide_trash_2 else R.drawable.ic_lucide_sliders_horizontal), null, tint = if (left) Color.Black else Tos.Content, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(if (left) removeLabel else optionsLabel, style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = Color.White))
+                Text(if (left) removeLabel else optionsLabel, style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = if (left) Color.Black else Tos.Content))
             }
         }
         Column(
@@ -432,25 +441,25 @@ private fun NotificationCard(
         ) {
             Row {
                 if (app != null) {
-                    AppIconImage(vm.icons, app, d.settings.iconOptions(), shape, 30.dp)
+                    AppIconImage(vm.icons, app, d.settings.iconOptions(LocalPanelColors.current.dark), shape, 30.dp)
                 } else {
-                    Box(Modifier.size(30.dp).background(Color.White.copy(alpha = 0.15f), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
-                        Icon(painterResource(R.drawable.ic_lucide_bell), null, tint = Tos.Ink, modifier = Modifier.size(16.dp))
+                    Box(Modifier.size(30.dp).background(Tos.GlassStrong, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+                        Icon(painterResource(R.drawable.ic_lucide_bell), null, tint = Tos.Content, modifier = Modifier.size(16.dp))
                     }
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(appName.uppercase(), style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, letterSpacing = 0.5.sp, color = Tos.Ink2), maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                        Text(appName.uppercase(), style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, letterSpacing = 0.5.sp, color = Tos.Secondary), maxLines = 1, modifier = Modifier.weight(1f, fill = false))
                         if (count > 1) {
                             Spacer(Modifier.width(6.dp))
-                            Text("$count", style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, color = Tos.Ink), modifier = Modifier.background(Color.White.copy(alpha = 0.18f), Tos.PillShape).padding(horizontal = 6.dp))
+                            Text("$count", style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 10.5.sp, color = Tos.Content), modifier = Modifier.background(Tos.GlassStrong, Tos.PillShape).padding(horizontal = 6.dp))
                         }
                         Spacer(Modifier.weight(1f))
-                        Text(time, style = TextStyle(fontFamily = Inter, fontSize = 10.5.sp, color = Tos.Ink3))
+                        Text(time, style = TextStyle(fontFamily = Inter, fontSize = 10.5.sp, color = Tos.Muted))
                     }
-                    if (title.isNotEmpty()) Text(title, style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Tos.Ink), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
-                    if (text.isNotEmpty()) Text(text, style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 16.sp, color = Tos.Ink2), maxLines = 4, overflow = TextOverflow.Ellipsis)
+                    if (title.isNotEmpty()) Text(title, style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Tos.Content), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+                    if (text.isNotEmpty()) Text(text, style = TextStyle(fontFamily = Inter, fontSize = 12.sp, lineHeight = 16.sp, color = Tos.Secondary), maxLines = 4, overflow = TextOverflow.Ellipsis)
                 }
                 if (picture == null) {
                     large?.let {
@@ -469,9 +478,9 @@ private fun NotificationCard(
                         val label = a.title?.toString().orEmpty()
                         Text(
                             label,
-                            style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = Tos.Ink),
+                            style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = Tos.Content),
                             maxLines = 1,
-                            modifier = Modifier.clip(Tos.PillShape).background(Color.White.copy(alpha = 0.14f))
+                            modifier = Modifier.clip(Tos.PillShape).background(Tos.GlassStrong)
                                 .clickable(role = Role.Button) {
                                     if (a.remoteInputs?.isNotEmpty() == true) {
                                         replyTo = a
@@ -487,17 +496,17 @@ private fun NotificationCard(
             // Direktantwort (RemoteInput).
             replyTo?.let { a ->
                 Row(
-                    Modifier.padding(top = 8.dp).fillMaxWidth().height(40.dp).clip(Tos.PillShape).background(Color.White.copy(alpha = 0.10f)).padding(start = 14.dp, end = 4.dp),
+                    Modifier.padding(top = 8.dp).fillMaxWidth().height(40.dp).clip(Tos.PillShape).background(Tos.GlassStrong).padding(start = 14.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    androidx.compose.foundation.text.BasicTextField(
+                    BasicTextField(
                         reply, { reply = it },
-                        textStyle = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Tos.Ink),
+                        textStyle = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Tos.Content),
                         singleLine = true,
-                        cursorBrush = androidx.compose.ui.graphics.SolidColor(Tos.Accent),
+                        cursorBrush = SolidColor(Tos.Accent),
                         modifier = Modifier.weight(1f),
                         decorationBox = { inner ->
-                            if (reply.isEmpty()) Text(stringResource(R.string.notifications_reply_hint), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Tos.Ink3))
+                            if (reply.isEmpty()) Text(stringResource(R.string.notifications_reply_hint), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Tos.Muted))
                             inner()
                         },
                     )

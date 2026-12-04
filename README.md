@@ -38,7 +38,7 @@ keine Datenerhebung. Netzwerkzugriff ist auf den Update-Abruf von GitHub beschr�
 **Suche und App-Übersicht**
 - Suche als Overlay: findet Apps auch bei Tippfehlern, mit Umlauten/ß, nach Wortanfängen und
   Anfangsbuchstaben; Treffer hervorgehoben; Rechner; Einstellungen als Treffer; zuletzt gesucht/gestartet
-  (lokal, abschaltbar, löschbar). Kontakte werden nicht durchsucht.
+  (lokal, abschaltbar, löschbar). Kontakte und Medien lassen sich optional einbeziehen.
 - App-Übersicht als letzte Seite rechts: Kategorien (aus den Angaben der Apps, plus „Zuletzt installiert“),
   A–Z-Liste mit Buchstaben-Leiste oder Raster. Lange drücken: Zum Homescreen, Anpassen, App-Info,
   Badge an/aus, Ausblenden, Deinstallieren. Versteckte Apps optional mit der Geräte-Sperre geschützt.
@@ -50,13 +50,25 @@ keine Datenerhebung. Netzwerkzugriff ist auf den Update-Abruf von GitHub beschr�
   Mediensteuerung mit Cover und Ausgabe-Auswahl, Rechner, Kamera, Wecker, QR (Kamera-App).
 - Glas-Flächen, Unschärfe dahinter (ab Android 12), Hintergrund abdunkeln, Akzentfarbe
   (Vorgaben, aus dem Hintergrund, eigene), Hell/Dunkel/System, Kontrast erhöhen.
+- Die Durchsichtigkeit steuert auch Panel-Flächen, Überschriften, Bedienelemente und Glasordner.
+  Textflächen behalten eine Mindestdeckkraft. Bei 0 % Unschärfe bleibt das Hintergrundbild scharf.
+- Medienlautstärke und Helligkeit folgen Änderungen am Gerät. Der Schalter **A** steuert die
+  automatische Helligkeit. Ab Android 9 verwendet der Regler eine wahrnehmungsbezogene Skala.
+- Ab Android 15 schaltet der Launcher einen eigenen Modus für „Nicht stören“. Ist ein anderer
+  Modus aktiv, öffnet die Kachel die Systemeinstellungen. Mehrere Mediensitzungen lassen sich
+  durch Wischen wechseln. Bei unterstützten Playern kann die große Karte auch spulen.
 
 **Bedienung**
 - Haptik (leicht/mittel/stark), Wackeln, Animationsgeschwindigkeit, App-Öffnen-Animation,
   Bewegung reduzieren, einfacher Modus (große Icons und Schrift, weniger Gesten), große Touch-Flächen,
   Statusleiste ausblenden. Kurze Einführung beim ersten Start (wiederholbar).
 - Einstellungen mit Suche, Live-Vorschau und „Auf Standard zurücksetzen“ je Seite.
-- Layout exportieren/importieren (JSON-Datei) und zurücksetzen.
+- Oberfläche in Deutsch und Englisch. Die Sprache folgt Android.
+- Layout als JSON exportieren, importieren und zurücksetzen. Vor Änderungen sichert der Launcher
+  den letzten gültigen Stand im privaten App-Speicher. Bei Beschädigung versucht er ihn wiederherzustellen.
+- Unter **Sichern & Zurücksetzen** kannst du zusätzlich einen eigenen Ordner für wöchentliche
+  Sicherungen wählen. Beim nächsten Öffnen nach sieben Tagen entsteht eine neue Datei.
+  Diese Dateien enthalten auch versteckte Apps. Frühere Sicherungen bleiben im Ordner.
 
 ## Gesten
 
@@ -82,7 +94,7 @@ immer über die Lupe im Seitenindikator erreichbar.
 
 ## Berechtigungen
 
-Internet nur für Updates von GitHub (abschaltbar). Alle Berechtigungen sind optional und in der App unter „Berechtigungen“ erklärt; die Einrichtung beim ersten Start führt durch die wichtigsten.
+Internet nur für Updates von GitHub (abschaltbar). Besondere Zugriffe sind freiwillig. Die Einrichtung erklärt die wichtigsten Freigaben.
 
 | Berechtigung | Wofür |
 |---|---|
@@ -90,7 +102,8 @@ Internet nur für Updates von GitHub (abschaltbar). Alle Berechtigungen sind opt
 | `ACCESS_NOTIFICATION_POLICY` (vom Nutzer erteilt) | „Nicht stören“ im Schnellzugriff schalten |
 | `WRITE_SETTINGS` (vom Nutzer erteilt) | Helligkeit und Drehsperre im Schnellzugriff |
 | `EXPAND_STATUS_BAR` | System-Benachrichtigungen/-Schnelleinstellungen per Geste aufklappen |
-| `ACCESS_NETWORK_STATE` | im Schnellzugriff anzeigen, ob WLAN/Mobile Daten verbunden sind |
+| `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE` | WLAN-Zustand und verfügbare mobile Datennetze anzeigen |
+| `BLUETOOTH` (bis Android 11) | Bluetooth-Status anzeigen |
 | `USE_BIOMETRIC` | versteckte Apps mit der Geräte-Sperre schützen (nur wenn eingeschaltet) |
 | `REQUEST_DELETE_PACKAGES` | „Deinstallieren“ im App-Menü (Android fragt immer nach) |
 | `INTERNET` | ausschließlich die Update-Prüfung bei GitHub (`api.github.com`, Download von `github.com`); abschaltbar |
@@ -144,6 +157,26 @@ Neue Version: `versionCode`/`versionName` in `app/build.gradle.kts` erhöhen, `C
 Unter **Einstellungen → Updates** kannst du neue Versionen abrufen und die automatische
 Update-Prüfung ausschalten. Alternativ die signierte APK von GitHub herunterladen und über die
 vorhandene Installation installieren. Vorher nicht deinstallieren, damit die lokalen Daten erhalten bleiben.
+
+## Automatische Prüfungen
+
+GitHub Actions prüft bei Push und Pull Request die Übersetzungen, Farben, Unit-Tests, Lint,
+Debug- und Release-Builds. Die Gerätetests laufen auf frischen Emulatoren mit API 34 und 36.
+Die Screenshot-Tests werten Pixel über definierten Hintergrundfarben aus.
+
+Lokal nur auf einem **separaten Testemulator** ausführen. Die Gerätetests ändern dort
+Berechtigungen, Helligkeit, Lautstärke und „Nicht stören“.
+
+```sh
+python3 scripts/check-ui.py
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.deviceTests=true
+```
+
+Der manuelle Workflow auf einem passenden Versionstag kann zusätzlich eine signierte APK und
+`SHA256SUMS` als Artefakt erzeugen. Dafür die GitHub-Umgebung `release` mit Freigaberegeln
+schützen und dort `LAUNCHERTOS_KEYSTORE_BASE64` und `LAUNCHERTOS_KEYSTORE_PASSWORD` hinterlegen.
+Der Job prüft Version und Zertifikat. Er veröffentlicht kein Release.
 
 ## Demo-Apps für Screenshots
 

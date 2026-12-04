@@ -49,8 +49,8 @@ import de.umstieg.launcher.data.AppInfo
 import de.umstieg.launcher.ui.icons.AppIconImage
 import de.umstieg.launcher.ui.icons.SuperellipseShape
 import de.umstieg.launcher.ui.theme.Inter
-import de.umstieg.launcher.ui.theme.Tos
 import de.umstieg.launcher.ui.theme.LocalPanelColors
+import de.umstieg.launcher.ui.theme.Tos
 import de.umstieg.launcher.ui.theme.glass
 
 private val ButtonText = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
@@ -74,10 +74,10 @@ fun EditTopBar(vm: HomeViewModel, actions: HomeActions, onAddWidget: (() -> Unit
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(painterResource(R.drawable.ic_lucide_plus), null, tint = Tos.Ink, modifier = Modifier.size(20.dp))
+            Icon(painterResource(R.drawable.ic_lucide_plus), null, tint = Tos.Content, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(6.dp))
             // Kurz, damit „Fertig“ daneben Platz behält; TalkBack liest die lange Beschriftung.
-            Text(stringResource(R.string.edit_add_apps_short), style = ButtonText.copy(color = Tos.Ink), maxLines = 1)
+            Text(stringResource(R.string.edit_add_apps_short), style = ButtonText.copy(color = Tos.Content), maxLines = 1)
         }
         if (onAddWidget != null) {
             val widgetLabel = stringResource(R.string.edit_add_widget)
@@ -89,7 +89,7 @@ fun EditTopBar(vm: HomeViewModel, actions: HomeActions, onAddWidget: (() -> Unit
                     .clickable(onClickLabel = widgetLabel, role = Role.Button, onClick = onAddWidget),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(painterResource(R.drawable.ic_lucide_layout_dashboard), widgetLabel, tint = Tos.Ink, modifier = Modifier.size(22.dp))
+                Icon(painterResource(R.drawable.ic_lucide_layout_dashboard), widgetLabel, tint = Tos.Content, modifier = Modifier.size(22.dp))
             }
         }
         Box(
@@ -100,7 +100,7 @@ fun EditTopBar(vm: HomeViewModel, actions: HomeActions, onAddWidget: (() -> Unit
                 .clickable(role = Role.Button) { actions.openSettings(null) },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.ic_lucide_settings), stringResource(R.string.edit_settings), tint = Tos.Ink, modifier = Modifier.size(22.dp))
+            Icon(painterResource(R.drawable.ic_lucide_settings), stringResource(R.string.edit_settings), tint = Tos.Content, modifier = Modifier.size(22.dp))
         }
         Spacer(Modifier.weight(1f))
         Row(
@@ -128,7 +128,7 @@ fun DefaultHintCard(onSet: () -> Unit, onLater: () -> Unit, modifier: Modifier =
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(horizontal = 14.dp, vertical = 8.dp)
             .fillMaxWidth()
-            .glass(Tos.CardShape, if (c.dark) Color(0xE6182233) else Color(0xF2FFFFFF), c.glassLine)
+            .glass(Tos.CardShape, if (c.dark) Tos.IntroCard else Tos.LightHint, c.glassLine)
             .padding(18.dp),
     ) {
         Text(stringResource(R.string.default_hint_title), style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = c.content))
@@ -159,7 +159,7 @@ fun LockedHintCard(onOpenSettings: () -> Unit) {
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(14.dp)
             .fillMaxWidth()
-            .glass(Tos.CardShape, if (c.dark) Color(0xE6182233) else Color(0xF2FFFFFF), c.glassLine)
+            .glass(Tos.CardShape, if (c.dark) Tos.IntroCard else Tos.LightHint, c.glassLine)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -191,7 +191,7 @@ fun AddAppsSheet(d: LauncherData, apps: Map<AppKey, AppInfo>, shape: Superellips
                 .fillMaxWidth()
                 .fillMaxSize(0.75f)
                 .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
-                .background(if (c.dark) Color(0xF2141B27) else Color(0xF7F2F4F7))
+                .background(if (c.dark) Tos.DarkMenu else Tos.LightMenu)
                 // Klicks im Panel nicht an den Hintergrund weitergeben.
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .windowInsetsPadding(WindowInsets.systemBars)
@@ -227,7 +227,7 @@ fun AddAppsSheet(d: LauncherData, apps: Map<AppKey, AppInfo>, shape: Superellips
                             .padding(horizontal = 20.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        AppIconImage(vm.icons, app, d.settings.iconOptions(), shape, 44.dp)
+                        AppIconImage(vm.icons, app, d.settings.iconOptions(LocalPanelColors.current.dark), shape, 44.dp)
                         Spacer(Modifier.width(14.dp))
                         Text(app.label, style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 16.sp, color = c.content), modifier = Modifier.weight(1f))
                         Box(Modifier.size(36.dp).background(Tos.Accent, CircleShape), contentAlignment = Alignment.Center) {

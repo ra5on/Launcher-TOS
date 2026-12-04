@@ -52,6 +52,7 @@ class LauncherController(
     val permissions: PermissionHelp,
 ) {
     private val appContext = context.applicationContext
+    val weeklyBackup = WeeklyBackup(appContext, scope, store)
 
     /** Gespeicherte Daten (null bis zum ersten Lesen). */
     val data: StateFlow<LauncherData?> = store.data.stateIn(scope, SharingStarted.Eagerly, null)
@@ -80,10 +81,23 @@ class LauncherController(
         scope.launch { apps.changedPackages.collect { icons.invalidate(it) } }
         // Icons vorab im Hintergrund dekodieren, damit Seiten, Ordner und Übersicht ohne Nachladen erscheinen.
         scope.launch(kotlinx.coroutines.Dispatchers.Default) {
-            apps.apps.filterNotNull().collect { list ->
-                // Gleiche Optionen wie beim Zeichnen (iconOptions()), sonst trifft der Cache nicht.
-                val opts = data.value?.settings?.iconOptions() ?: de.umstieg.launcher.core.IconOptions()
-                list.forEach { runCatching { icons.load(it, opts) } }
+            val options = store.data.map { d ->
+                val dark = when (d.settings.theme) {
+                    de.umstieg.launcher.core.ThemeMode.DARK -> true
+                    de.umstieg.launcher.core.ThemeMode.LIGHT -> false
+                    de.umstieg.launcher.core.ThemeMode.SYSTEM ->
+                        appContext.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK ==
+                            android.content.res.Configuration.UI_MODE_NIGHT_YES
+                }
+                d.settings.iconOptions(dark)
+            }.distinctUntilChanged()
+            combine(apps.apps.filterNotNull(), options) { list, opts -> list to opts }.collect { (list, opts) ->
+                list.forEach { app ->
+                    runCatching { icons.load(app, opts) }.onFailure {
+                        if (it is kotlinx.coroutines.CancellationException) throw it
+                        android.util.Log.w("TosIcons", "Icon preload failed", it)
+                    }
+                }
             }
         }
         media.start()

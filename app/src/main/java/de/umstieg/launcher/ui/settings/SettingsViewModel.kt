@@ -24,6 +24,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val controller = (application as TosApplication).controller
     val data = controller.data
     val icons = controller.icons
+    val weeklyBackup = controller.weeklyBackup
 
     /** Apps für die Vorschau in Homescreen-Reihenfolge (Dock zuletzt), sonst alphabetisch. */
     val previewApps: StateFlow<List<AppInfo>> = combine(controller.data, controller.appsByKey) { d, apps ->

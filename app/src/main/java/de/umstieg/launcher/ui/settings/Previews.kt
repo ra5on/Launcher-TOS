@@ -41,6 +41,7 @@ import de.umstieg.launcher.ui.home.IconLabel
 import de.umstieg.launcher.ui.icons.AppIconImage
 import de.umstieg.launcher.ui.icons.rememberSuperellipse
 import de.umstieg.launcher.ui.theme.Inter
+import de.umstieg.launcher.ui.theme.LocalPanelColors
 import de.umstieg.launcher.ui.theme.Tos
 import kotlin.math.max
 
@@ -71,7 +72,7 @@ fun IconRowPreview(apps: List<AppInfo>, loader: IconLoader, s: LauncherSettings,
             Row(Modifier.fillMaxWidth().height(110.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 apps.take(4).forEach { app ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(80.dp)) {
-                        AppIconImage(loader, app, s.iconOptions(), shape, (BASE_ICON_DP * s.iconSize / 100f).dp.coerceAtMost(76.dp))
+                        AppIconImage(loader, app, s.iconOptions(LocalPanelColors.current.dark), shape, (BASE_ICON_DP * s.iconSize / 100f).dp.coerceAtMost(76.dp))
                         if (s.labelsHome) {
                             Spacer(Modifier.height(6.dp))
                             IconLabel(app.label, s.fontScale)
@@ -109,7 +110,7 @@ fun GridPreview(apps: List<AppInfo>, loader: IconLoader, s: LauncherSettings) {
                 val app = apps.getOrNull(i)
                 Box(Modifier.offset(cellW * x, cellH * y).size(cellW, cellH), contentAlignment = Alignment.Center) {
                     if (app != null) {
-                        AppIconImage(loader, app, s.iconOptions(), shape, icon)
+                        AppIconImage(loader, app, s.iconOptions(LocalPanelColors.current.dark), shape, icon)
                     } else {
                         Box(Modifier.size(icon).border(1.dp, Color.White.copy(alpha = 0.25f), shape))
                     }
@@ -123,7 +124,7 @@ fun GridPreview(apps: List<AppInfo>, loader: IconLoader, s: LauncherSettings) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     apps.drop(s.columns * s.rows).take(s.dockCount).forEach { app ->
-                        AppIconImage(loader, app, s.iconOptions(), shape, minOf(icon, 32.dp))
+                        AppIconImage(loader, app, s.iconOptions(LocalPanelColors.current.dark), shape, minOf(icon, 32.dp))
                     }
                 }
             }

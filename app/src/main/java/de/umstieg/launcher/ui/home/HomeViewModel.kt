@@ -5,10 +5,17 @@ import android.app.Application
 import android.graphics.Rect
 import androidx.lifecycle.AndroidViewModel
 import de.umstieg.launcher.TosApplication
+import de.umstieg.launcher.core.AppCategory
 import de.umstieg.launcher.core.AppKey
 import de.umstieg.launcher.core.DropTarget
+import de.umstieg.launcher.core.GestureAction
+import de.umstieg.launcher.core.SetupStep
 import de.umstieg.launcher.core.Slot
 import de.umstieg.launcher.data.AppInfo
+import de.umstieg.launcher.data.EdgeGestureService
+import de.umstieg.launcher.data.PermissionHelp
+import de.umstieg.launcher.data.SearchSources
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,7 +36,7 @@ sealed interface WidgetTarget {
 /** Zustand des Homescreens: Bearbeitungsmodus, Ordner, Overlays, Menüs; Aktionen auf dem Layout. */
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     /** Zusätzliche Suchquellen (Kurzbefehle, Kontakte, Dateien). */
-    val searchSources by lazy { de.umstieg.launcher.data.SearchSources(application) }
+    val searchSources by lazy { SearchSources(application) }
 
     val controller = (application as TosApplication).controller
     val data = controller.data
@@ -86,11 +93,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun requestListenerAccess(context: android.content.Context) {
         val help = controller.permissions
-        help.markAttempt(de.umstieg.launcher.data.PermissionHelp.Kind.LISTENER)
+        help.markAttempt(PermissionHelp.Kind.LISTENER)
         if (help.restricted()) {
             showOverlay(Overlay.NONE)
-            controller.setupOnly = de.umstieg.launcher.core.SetupStep.NOTIFICATIONS
-            controller.setupIndex = de.umstieg.launcher.core.SetupStep.NOTIFICATIONS.ordinal
+            controller.setupOnly = SetupStep.NOTIFICATIONS
+            controller.setupIndex = SetupStep.NOTIFICATIONS.ordinal
             _setupRequested.value = true
         } else {
             system.start(context, system.listenerSettingsIntent())
@@ -99,19 +106,19 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Android-Benachrichtigungsleiste öffnen: über die Bedienungshilfe (sauber), sonst über den Statusleisten-Dienst. */
     fun openSystemNotifications(quickSettings: Boolean = false) {
-        if (!de.umstieg.launcher.data.EdgeGestureService.openSystemPanel(quickSettings)) system.expandStatusBar(quickSettings)
+        if (!EdgeGestureService.openSystemPanel(quickSettings) && !system.expandStatusBar(quickSettings)) system.unavailable()
     }
 
     /** Aktion von außen (Bedienungshilfe), ausgeführt vom Homescreen. */
     // Mit Wiederholung, damit eine Aktion beim Kaltstart nicht verloren geht (wird nach dem Ausführen gelöscht).
-    private val _actions = kotlinx.coroutines.flow.MutableSharedFlow<de.umstieg.launcher.core.GestureAction>(replay = 1, extraBufferCapacity = 4)
-    val externalActions: kotlinx.coroutines.flow.SharedFlow<de.umstieg.launcher.core.GestureAction> = _actions
+    private val _actions = MutableSharedFlow<GestureAction>(replay = 1, extraBufferCapacity = 4)
+    val externalActions: SharedFlow<GestureAction> = _actions
 
-    fun requestAction(action: de.umstieg.launcher.core.GestureAction) {
+    fun requestAction(action: GestureAction) {
         _actions.tryEmit(action)
     }
 
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun actionHandled() = _actions.resetReplayCache()
 
     fun showSetup(show: Boolean) {
@@ -156,12 +163,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Geöffnete Kategorie der App-Übersicht (mit Herkunft der Kachel). */
-    data class CategoryOpen(val category: de.umstieg.launcher.core.AppCategory, val origin: androidx.compose.ui.geometry.Rect?)
+    data class CategoryOpen(val category: AppCategory, val origin: androidx.compose.ui.geometry.Rect?)
 
     private val _openCategory = MutableStateFlow<CategoryOpen?>(null)
     val openCategory: StateFlow<CategoryOpen?> = _openCategory.asStateFlow()
 
-    fun openCategory(cat: de.umstieg.launcher.core.AppCategory?, origin: androidx.compose.ui.geometry.Rect?) {
+    fun openCategory(cat: AppCategory?, origin: androidx.compose.ui.geometry.Rect?) {
         _openCategory.value = cat?.let { CategoryOpen(it, origin) }
     }
 

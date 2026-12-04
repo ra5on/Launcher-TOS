@@ -9,17 +9,18 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import de.umstieg.launcher.core.Accent
+import de.umstieg.launcher.core.GlassLogic
 import de.umstieg.launcher.core.LauncherSettings
 import de.umstieg.launcher.core.ThemeMode
 import de.umstieg.launcher.core.TriState
@@ -38,6 +39,14 @@ object Tos {
     val AccentInk: Color
         @Composable @ReadOnlyComposable
         get() = LocalTosStyle.current.accentInk
+    // Fixed surfaces for the setup guide, menus and editing badges.
+    val EditBadge = Color(0xD1282C36)
+    val IntroScrim = Color(0xB30B0F16)
+    val IntroCard = Color(0xE6182233)
+    val LightHint = Color(0xF2FFFFFF)
+    val DarkMenu = Color(0xF2141B27)
+    val LightMenu = Color(0xF7F2F4F7)
+    val DrawerGesturePreview = Color(0x99D678FF)
     val Danger = Color(0xFFF2545B)
     val Ink = Color.White
     val Ink2 = Color.White.copy(alpha = 0.72f)
@@ -46,12 +55,36 @@ object Tos {
     val Glass: Color
         @Composable @ReadOnlyComposable
         get() = LocalTosStyle.current.glassFill
-    val GlassStrong = Color.White.copy(alpha = 0.20f)
-    /** Dunkles Glas für Bedienelemente über hellen Hintergründen (Kontrast). */
-    val GlassControl = Color(0xFF0E121A).copy(alpha = 0.55f)
-    /** Überschriften bleiben auch über hellen Bereichen eines dunklen Wallpaper lesbar. */
-    val GlassHeader = Color(0xC40E121A)
-    val GlassDark = Color(0xFF0E121A).copy(alpha = 0.38f)
+    val GlassStrong: Color
+        @Composable @ReadOnlyComposable
+        get() = LocalTosStyle.current.highlight
+    val GlassControl: Color
+        @Composable @ReadOnlyComposable
+        get() = LocalTosStyle.current.control
+    val GlassHeader: Color
+        @Composable @ReadOnlyComposable
+        get() = LocalTosStyle.current.panelHeader
+    val GlassDark: Color
+        @Composable @ReadOnlyComposable
+        get() = LocalTosStyle.current.control
+    val Panel: Color
+        @Composable @ReadOnlyComposable
+        get() = LocalTosStyle.current.panelScrim
+    val Sheet: Color
+        @Composable @ReadOnlyComposable
+        get() = LocalTosStyle.current.sheet
+    val FolderGlass: Color
+        @Composable @ReadOnlyComposable
+        get() = LocalTosStyle.current.folderGlass
+    val Content: Color
+        @Composable @ReadOnlyComposable
+        get() = LocalTosStyle.current.content
+    val Secondary: Color
+        @Composable @ReadOnlyComposable
+        get() = LocalTosStyle.current.secondary
+    val Muted: Color
+        @Composable @ReadOnlyComposable
+        get() = LocalTosStyle.current.muted
     val GlassLine: Color
         @Composable @ReadOnlyComposable
         get() = LocalTosStyle.current.glassLine
@@ -108,7 +141,17 @@ val LocalPanelColors = staticCompositionLocalOf { DarkPanel }
 data class TosStyle(
     val accent: Color = Tos.Mint,
     val accentInk: Color = Color(0xFF04261F),
-    val glassFill: Color = Color.White.copy(alpha = 0.13f),
+    val glassFill: Color = DarkPanel.background,
+    val panelScrim: Color = glassFill,
+    val panelHeader: Color = glassFill,
+    val control: Color = glassFill,
+    val folderGlass: Color = glassFill,
+    val sheet: Color = glassFill,
+    val dock: Color = glassFill,
+    val content: Color = Color.White,
+    val secondary: Color = content,
+    val muted: Color = content,
+    val highlight: Color = content.copy(alpha = 0.15f),
     val glassLine: Color = Color.White.copy(alpha = 0.16f),
     val highContrast: Boolean = false,
     /** Faktor für Animationsdauern; 0 = keine Animationen. */
@@ -133,17 +176,13 @@ fun accentColor(s: LauncherSettings, wallpaper: Color?): Color = when (s.accent)
     Accent.CUSTOM -> Color(s.accentCustom.toInt())
 }
 
-fun styleFor(s: LauncherSettings, wallpaper: Color?, systemReduceMotion: Boolean, lightWallpaper: Boolean = false): TosStyle {
+fun styleFor(s: LauncherSettings, wallpaper: Color?, systemReduceMotion: Boolean, lightWallpaper: Boolean = false, dark: Boolean = s.theme != ThemeMode.LIGHT): TosStyle {
     val accent = accentColor(s, wallpaper)
-    // Farbton: bei sehr wenig Tönung leicht hell, sonst dunkel; Deckkraft aus GlassLogic (50 % deutlich sichtbar,
-    // auf hellen Fotos kräftiger).
-    val tone = lerp(Color(0xFF0E121A), Color.White, de.umstieg.launcher.core.GlassLogic.whiteShare(s.glassTint))
-    var fill = tone.copy(alpha = de.umstieg.launcher.core.GlassLogic.fillAlpha(s.glassTint, lightWallpaper))
-    var line = Color.White.copy(alpha = if (lightWallpaper) 0.24f else 0.16f)
-    if (s.highContrast) {
-        fill = fill.copy(alpha = (fill.alpha + 0.25f).coerceAtMost(0.85f))
-        line = Color.White.copy(alpha = 0.40f)
-    }
+    val tone = if (dark) Color(0xFF0B0F16) else Color(0xFFFAFBFF)
+    val ink = if (dark) DarkPanel.content else LightPanel.content
+    fun surface(min: Float, max: Float) = tone.copy(alpha =
+        GlassLogic.opacity(s.glassTint, min, max, s.highContrast))
+    val line = ink.copy(alpha = if (s.highContrast) 0.40f else 0.18f)
     val reduce = when (s.reduceMotion) {
         TriState.SYSTEM -> systemReduceMotion
         TriState.ON -> true
@@ -151,14 +190,24 @@ fun styleFor(s: LauncherSettings, wallpaper: Color?, systemReduceMotion: Boolean
     } || s.simpleMode
     return TosStyle(
         accent = accent,
-        accentInk = if (accent.luminance() > 0.45f) Color(0xFF04261F) else Color.White,
-        glassFill = fill,
+        accentInk = if (accent.luminance() > 0.179f) Color.Black else Color.White,
+        glassFill = surface(0.67f, 0.93f),
+        panelScrim = surface(0.69f, 0.96f),
+        panelHeader = surface(0.71f, 0.96f),
+        control = surface(0.68f, 0.94f),
+        sheet = surface(0.72f, 0.97f),
+        folderGlass = surface(0.68f, 0.95f),
+        dock = surface(0.18f, 0.88f),
+        content = ink,
+        secondary = if (s.highContrast) ink else ink.copy(alpha = 0.94f),
+        muted = if (s.highContrast) ink else ink.copy(alpha = 0.89f),
+        highlight = ink.copy(alpha = 0.10f + 0.09f * s.glassTint.coerceIn(0, 100) / 100f),
         glassLine = line,
         highContrast = s.highContrast,
         motionScale = s.animationSpeed / 100f,
         reduceMotion = reduce,
-        blur = s.blurStrength / 100f,
-        dim = s.dimWallpaper / 100f,
+        blur = s.blurStrength.coerceIn(0, 100) / 100f,
+        dim = s.dimWallpaper.coerceIn(0, 60) / 100f,
         lightWallpaper = lightWallpaper,
     )
 }
@@ -203,7 +252,7 @@ fun TosTheme(dark: Boolean, style: TosStyle = TosStyle(), content: @Composable (
     val panel = (if (dark) DarkPanel else LightPanel).let {
         if (style.highContrast) it.copy(secondary = it.content.copy(alpha = 0.85f), glassLine = it.content.copy(alpha = 0.30f)) else it
     }
-    androidx.compose.runtime.CompositionLocalProvider(LocalPanelColors provides panel, LocalTosStyle provides style) {
+    CompositionLocalProvider(LocalPanelColors provides panel, LocalTosStyle provides style) {
         MaterialTheme(colorScheme = scheme, typography = typography(), content = content)
     }
 }

@@ -96,17 +96,17 @@ fun PageIndicator(
         when (style) {
             IndicatorStyle.NUMBER -> Text(
                 text = "${current + 1} / $pageCount",
-                style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Tos.Ink),
+                style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Tos.Content),
             )
             IndicatorStyle.BAR -> Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 repeat(pageCount) { i ->
-                    Box(Modifier.width(18.dp).height(4.dp).clip(Tos.PillShape).background(if (i == current) Tos.Ink else Tos.Ink3))
+                    Box(Modifier.width(18.dp).height(4.dp).clip(Tos.PillShape).background(if (i == current) Tos.Content else Tos.Muted))
                 }
             }
             else -> {
                 val dots = if (hasNewPage) pageCount - 1 else pageCount
-                val ink = Tos.Ink
-                val ink3 = Tos.Ink3
+                val ink = Tos.Content
+                val ink3 = Tos.Muted
                 // Breite und Farbe folgen der Wischbewegung stufenlos (gezeichnet, nicht neu zusammengesetzt).
                 androidx.compose.foundation.Canvas(Modifier.width(7.dp * dots + 13.dp + 8.dp * (dots - 1).coerceAtLeast(0)).height(7.dp)) {
                     val pos = position()
@@ -126,7 +126,7 @@ fun PageIndicator(
                     }
                 }
                 if (hasNewPage) {
-                    Icon(painterResource(R.drawable.ic_lucide_plus), contentDescription = null, tint = if (current == pageCount - 1) Tos.Ink else Tos.Ink2, modifier = Modifier.size(12.dp))
+                    Icon(painterResource(R.drawable.ic_lucide_plus), contentDescription = null, tint = if (current == pageCount - 1) Tos.Content else Tos.Secondary, modifier = Modifier.size(12.dp))
                 }
             }
         }
@@ -148,10 +148,10 @@ fun HomeSearchControl(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        Icon(painterResource(R.drawable.ic_lucide_search), contentDescription = null, tint = Tos.Ink, modifier = Modifier.size(16.dp))
+        Icon(painterResource(R.drawable.ic_lucide_search), contentDescription = null, tint = Tos.Content, modifier = Modifier.size(16.dp))
         Text(
             text = stringResource(R.string.home_search_label),
-            color = Tos.Ink,
+            color = Tos.Content,
             fontFamily = Inter,
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.sp,

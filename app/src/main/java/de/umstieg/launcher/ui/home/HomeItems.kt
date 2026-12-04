@@ -159,7 +159,7 @@ fun MinusBadge(description: String, large: Boolean, onClick: () -> Unit, modifie
         Box(
             Modifier
                 .size(visual)
-                .background(Color(0xD1282C36), CircleShape)
+                .background(Tos.EditBadge, CircleShape)
                 .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
@@ -275,7 +275,7 @@ fun HomeItemView(
     }
     val base = when (item) {
         is AppItem -> if (app!!.isWorkProfile) stringResource(R.string.work_app_description, label) else label
-        is FolderItem -> stringResource(R.string.folder_description, item.name, item.apps.size)
+        is FolderItem -> stringResource(R.string.folder_description, item.name, folderCountText(item.apps.size))
         else -> ""
     }
     val description = if (badge > 0 && style.badge.enabled) {

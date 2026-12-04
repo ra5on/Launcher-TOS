@@ -398,7 +398,7 @@ fun SetupCard(open: Int, onOpen: () -> Unit, onDismiss: () -> Unit, modifier: Mo
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(horizontal = 14.dp, vertical = 8.dp)
             .fillMaxWidth()
-            .glass(Tos.CardShape, Color(0xE6182233), Tos.GlassLine)
+            .glass(Tos.CardShape, Tos.IntroCard, Tos.GlassLine)
             .clickable(role = Role.Button, onClick = onOpen)
             .padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -424,7 +424,7 @@ fun UpdateCard(version: String, onOpen: () -> Unit, onDismiss: () -> Unit, modif
             .windowInsetsPadding(WindowInsets.systemBars)
             .padding(horizontal = 14.dp, vertical = 8.dp)
             .fillMaxWidth()
-            .glass(Tos.CardShape, Color(0xE6182233), Tos.GlassLine)
+            .glass(Tos.CardShape, Tos.IntroCard, Tos.GlassLine)
             .clickable(role = Role.Button, onClick = onOpen)
             .padding(start = 16.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,

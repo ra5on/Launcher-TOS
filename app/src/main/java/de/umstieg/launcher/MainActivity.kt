@@ -40,6 +40,13 @@ class MainActivity : ComponentActivity() {
     private val isDefault = mutableStateOf(true)
     private val wallpaperColor = mutableStateOf<androidx.compose.ui.graphics.Color?>(null)
     private val lightWallpaper = mutableStateOf(false)
+    private val blurEnabled = mutableStateOf(false)
+    private val blurListener = java.util.function.Consumer<Boolean> { blurEnabled.value = it }
+    private val colorsListener by lazy {
+        if (Build.VERSION.SDK_INT >= 27) WallpaperManager.OnColorsChangedListener { _, which ->
+            if (which and WallpaperManager.FLAG_SYSTEM != 0) readWallpaperColor()
+        } else null
+    }
 
     /** Widget, das gerade gebunden/konfiguriert wird. */
     private var pending: Triple<Int, AppWidgetProviderInfo, WidgetTarget>? = null
@@ -102,26 +109,38 @@ class MainActivity : ComponentActivity() {
             HomeScreen(vm, isDefault.value, HomeActions(
                 actions.openSettings, actions.requestDefault, actions.setWindowBlur, actions.addWidget,
                 actions.uninstall, actions.unlockHidden, wallpaperColor.value, actions.systemReduceMotion, lightWallpaper.value,
+                blurEnabled.value, { light ->
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = light
+                        isAppearanceLightNavigationBars = light
+                    }
+                },
             ))
         }
     }
 
     override fun onStart() {
         super.onStart()
+        if (Build.VERSION.SDK_INT >= 31) windowManager.addCrossWindowBlurEnabledListener(blurListener)
+        if (Build.VERSION.SDK_INT >= 27) WallpaperManager.getInstance(this).addOnColorsChangedListener(colorsListener!!, android.os.Handler(mainLooper))
         runCatching { vm.widgets.host.startListening() }
     }
 
     override fun onStop() {
         super.onStop()
+        if (Build.VERSION.SDK_INT >= 31) windowManager.removeCrossWindowBlurEnabledListener(blurListener)
+        if (Build.VERSION.SDK_INT >= 27) WallpaperManager.getInstance(this).removeOnColorsChangedListener(colorsListener!!)
         runCatching { vm.widgets.host.stopListening() }
     }
 
     override fun onResume() {
         super.onResume()
+        de.umstieg.launcher.data.NotificationCenter.reconnect(this)
         isDefault.value = DefaultLauncher.isDefault(this)
         readWallpaperColor()
         // Wöchentliche Update-Prüfung (nur wenn eingeschaltet).
         vm.controller.maybeAutoCheck()
+        vm.controller.weeklyBackup.check()
     }
 
     /** Home-Taste bei laufendem Launcher: Panels schließen, erste Seite (animiert, wenn schon sichtbar). */
@@ -135,6 +154,9 @@ class MainActivity : ComponentActivity() {
 
     /** Wisch auf der Statusleiste (Bedienungshilfe): passende Aktion auf dem Homescreen ausführen. */
     private fun handleGestureIntent(intent: Intent?) {
+        if (intent?.action == "android.app.action.AUTOMATIC_ZEN_RULE") {
+            vm.showOverlay(de.umstieg.launcher.ui.home.Overlay.QUICK_SETTINGS)
+        }
         val name = intent?.getStringExtra(EXTRA_GESTURE_ACTION) ?: return
         intent.removeExtra(EXTRA_GESTURE_ACTION)
         runCatching { de.umstieg.launcher.core.GestureAction.valueOf(name) }.getOrNull()?.let { vm.requestAction(it) }
@@ -157,19 +179,15 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Fenster-Unschärfe des Systemhintergrunds (ab API 31, wenn das Gerät sie erlaubt). */
-    private fun setWindowBlur(on: Boolean) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-        val enabled = windowManager.isCrossWindowBlurEnabled
-        if (on && enabled) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-            window.attributes = window.attributes.apply {
-                blurBehindRadius = BLUR_RADIUS_PX
-                // Sicherstellen, dass das Fenster auch mit Unschärfe den ganzen Bildschirm abdeckt.
-                fitInsetsTypes = 0
-                fitInsetsSides = 0
-            }
-        } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+    internal fun setWindowBlur(strength: Float) {
+        if (Build.VERSION.SDK_INT < 31) return
+        val radius = de.umstieg.launcher.core.GlassLogic.radius(strength)
+        val flag = WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+        window.attributes = window.attributes.apply {
+            flags = if (radius == 0) flags and flag.inv() else flags or flag
+            blurBehindRadius = radius
+            fitInsetsTypes = 0
+            fitInsetsSides = 0
         }
     }
 
@@ -249,6 +267,5 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_GESTURE_ACTION = "de.umstieg.launcher.GESTURE_ACTION"
         private const val REQUEST_CONFIGURE = 0x7A
-        private const val BLUR_RADIUS_PX = 60
     }
 }

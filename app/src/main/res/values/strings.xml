@@ -35,7 +35,7 @@
     <string name="folder_rename_hint">Name antippen zum Umbenennen</string>
     <string name="folder_close">Ordner schließen</string>
     <string name="folder_rename">Ordner umbenennen</string>
-    <string name="folder_description">Ordner %1$s, %2$d Apps</string>
+    <string name="folder_description">Ordner %1$s, %2$s</string>
     <plurals name="folder_app_count">
         <item quantity="one">%d App</item>
         <item quantity="other">%d Apps</item>
@@ -158,7 +158,7 @@
 
     <!-- Über -->
     <string name="about_version">Version %1$s</string>
-    <string name="about_text">Launcher TOS ist freie Software unter der GNU General Public License Version 3. Kein Internetzugriff, keine Werbung, keine Datenerhebung. Alle Berechtigungen sind freiwillig und unter „Berechtigungen“ einzeln erklärt.</string>
+    <string name="about_text">Launcher TOS ist freie Software unter der GNU General Public License Version 3. Internet nur für GitHub-Updates. Keine Werbung oder Datenerhebung. Alle Berechtigungen sind freiwillig und unter „Berechtigungen“ einzeln erklärt.</string>
     <string name="about_licenses">Lizenzen</string>
     <string name="about_licenses_summary">Inter (SIL OFL 1.1), Lucide (ISC), AndroidX und Kotlin (Apache 2.0)</string>
     <!-- ===== Phase 2 ===== -->
@@ -255,7 +255,7 @@
     <string name="notifications_empty">Keine Benachrichtigungen</string>
     <string name="notifications_remove">Entfernen</string>
     <string name="listener_title">Benachrichtigungszugriff</string>
-    <string name="listener_text">Damit zeigt Launcher TOS Zahlen an den Icons, eine eigene Benachrichtigungsliste und die Mediensteuerung. Alles bleibt auf dem Gerät – Launcher TOS hat keinen Internetzugriff. Du kannst den Zugriff jederzeit in den Android-Einstellungen widerrufen.</string>
+    <string name="listener_text">Damit zeigt Launcher TOS Zahlen an den Icons, eine eigene Benachrichtigungsliste und die Mediensteuerung. Benachrichtigungsdaten bleiben auf dem Gerät. Du kannst den Zugriff jederzeit in den Android-Einstellungen widerrufen.</string>
     <string name="listener_allow">Zugriff erlauben</string>
     <string name="listener_granted">Zugriff verwalten</string>
     <string name="listener_system">Systemleiste öffnen</string>
@@ -276,7 +276,7 @@
     <string name="qs_size">Größe</string>
     <string name="qs_move_back">Nach vorne</string>
     <string name="qs_move_forward">Nach hinten</string>
-    <string name="qs_system_hint">WLAN, Mobile Daten, Bluetooth, Flugmodus, Hotspot, NFC und Standort darf Android von Apps nicht direkt schalten lassen – Antippen öffnet die passende Systemeinstellung.</string>
+    <string name="qs_system_hint">Android verwaltet diese Schalter. Antippen öffnet die passende Systemeinstellung.</string>
     <string name="qs_connected">Verbunden</string>
     <string name="qs_disconnected">Nicht verbunden</string>
     <string name="qs_wifi">WLAN</string>
@@ -317,13 +317,13 @@
     <string name="perm_listener_title">Benachrichtigungszugriff</string>
     <string name="perm_listener_text">Zahlen an Apps, eigene Benachrichtigungsliste, Musiksteuerung. Nichts verlässt das Gerät.</string>
     <string name="perm_dnd_title">„Nicht stören“ schalten</string>
-    <string name="perm_dnd_text">Damit der Schalter im Schnellzugriff „Nicht stören“ direkt ein- und ausschalten kann.</string>
+    <string name="perm_dnd_text">Erlaubt das Schalten im Schnellzugriff. Ab Android 15 verwaltest du fremde Modi in den Systemeinstellungen.</string>
     <string name="perm_write_settings_title">Systemeinstellungen ändern</string>
-    <string name="perm_write_settings_text">Für Helligkeit und Drehsperre im Schnellzugriff. Ohne sie öffnet sich die Display-Einstellung.</string>
+    <string name="perm_write_settings_text">Für Helligkeit und Drehsperre im Schnellzugriff. Ohne Freigabe bleibt der Regler gesperrt.</string>
     <string name="perm_statusbar_title">Statusleiste aufklappen</string>
     <string name="perm_statusbar_text">Öffnet die System-Benachrichtigungen oder -Schnelleinstellungen, wenn die eigene Liste nicht verfügbar ist.</string>
     <string name="perm_network_title">Netzwerkstatus lesen</string>
-    <string name="perm_network_text">Zeigt im Schnellzugriff, ob WLAN oder Mobile Daten verbunden sind. Kein Internetzugriff.</string>
+    <string name="perm_network_text">Zeigt WLAN-Status und verfügbare Datennetze. Bis Android 11 wird zusätzlich der Bluetooth-Status gelesen.</string>
     <string name="perm_biometric_title">Fingerabdruck/Geräte-Sperre</string>
     <string name="perm_biometric_text">Schützt versteckte Apps mit der Geräte-Sperre (nur wenn eingeschaltet).</string>
     <string name="perm_delete_title">Deinstallation anfragen</string>
@@ -358,7 +358,7 @@
     <string name="summary_gestures">6 Gesten frei belegbar</string>
     <string name="summary_badges_on">Zugriff erteilt</string>
     <string name="summary_badges_no_access">Kein Zugriff – antippen zum Erklären</string>
-    <string name="summary_quick">%1$d Seiten · %2$d Elemente</string>
+    <string name="summary_quick">Seiten %1$d · Elemente %2$d</string>
     <string name="summary_search">Tippfehler, Rechner, Verlauf</string>
     <string name="summary_permissions">Optionale Zugriffe erklärt</string>
     <string name="setting_vertical_padding">Abstand oben und unten</string>
@@ -409,7 +409,7 @@
     <string name="setting_contrast">Kräftigerer Kontrast</string>
     <string name="setting_contrast_summary">Kräftigeres Glas, deutlichere Schrift</string>
     <string name="setting_glass_tint">Durchsichtigkeit</string>
-    <string name="setting_glass_tint_summary">Mehr Prozent: mehr Hintergrundbild scheint durch. Weniger: kräftigeres, dunkleres Glas – besser lesbar auf hellen Fotos.</string>
+    <string name="setting_glass_tint_summary">Bei höheren Werten scheint mehr vom Hintergrundbild durch. Textflächen behalten eine Mindestdeckung für gute Lesbarkeit.</string>
     <string name="setting_blur">Unschärfe (Weichzeichner)</string>
     <string name="setting_blur_summary">Hinter Ordnern, Suche und Panels</string>
     <string name="setting_blur_unsupported">Unschärfe gibt es erst ab Android 12; darunter wird halbtransparent abgedunkelt.</string>
@@ -550,7 +550,7 @@
     <string name="setup_notifications_title">Benachrichtigungen anzeigen</string>
     <string name="setup_notifications_text">Für Zahlen an den Apps, die eigene Benachrichtigungsliste und die Musiksteuerung. Nichts verlässt das Gerät.</string>
     <string name="setup_dnd_title">„Nicht stören“ schalten</string>
-    <string name="setup_dnd_text">Damit der Schalter im Schnellzugriff „Nicht stören“ direkt ein- und ausschalten kann.</string>
+    <string name="setup_dnd_text">Erlaubt das Schalten im Schnellzugriff. Ab Android 15 verwaltest du fremde Modi in den Systemeinstellungen.</string>
     <string name="setup_write_title">Helligkeit und Drehsperre</string>
     <string name="setup_write_text">Damit Helligkeit und Drehsperre im Schnellzugriff direkt funktionieren.</string>
     <string name="setup_updates_title">Updates automatisch prüfen?</string>
@@ -793,6 +793,25 @@
     <string name="glass_balanced">Ausgewogen</string>
     <string name="glass_balanced_info">Standard: gut lesbar und trotzdem durchscheinend.</string>
     <string name="glass_strong">Kräftig</string>
-    <string name="glass_strong_info">Dunkles Glas – am besten auf hellen Fotos.</string>
+    <string name="glass_strong_info">Kräftige Tönung für unruhige Hintergrundbilder.</string>
     <string name="system_gestures_where_note">Überall: In Vollbild-Apps (z. B. Videos, Spiele) können die Streifen Berührungen oben links und rechts abfangen, und Tipps auf die Statusleiste gehen dort nicht an Android. Ein Panel aus einer anderen App holt Launcher TOS nach vorn. Stört das, „Nur Homescreen“ wählen.</string>
+    <string name="qs_failed">Diese Funktion ist gerade nicht verfügbar.</string>
+    <string name="qs_torch_failed">Taschenlampe gerade nicht verfügbar.</string>
+    <string name="qs_wifi_idle">An · ohne Verbindung</string>
+    <string name="qs_available">Verfügbar</string>
+    <string name="qs_unavailable">Kein Datennetz</string>
+    <string name="qs_unknown">Unbekannt</string>
+    <string name="qs_dnd_system">An · System</string>
+    <string name="qs_dnd_launcher">An · Launcher</string>
+    <string name="qs_dnd_external">Diesen Modus verwaltet Android oder eine andere App.</string>
+    <string name="qs_automatic">Automatisch</string>
+    <string name="qs_auto_brightness">Automatische Helligkeit</string>
+    <string name="qs_fixed">Fest</string>
+    <string name="qs_sessions">Sitzung %1$d von %2$d</string>
+    <string name="qs_seek">Wiedergabeposition</string>
+    <string name="backup_recovered">Layout und Einstellungen aus der letzten Sicherung wiederhergestellt.</string>
+    <string name="backup_missing">Layout beschädigt. Bitte eine gespeicherte Sicherung importieren.</string>
+    <string name="backup_weekly">Wöchentlich sichern</string>
+    <string name="backup_weekly_summary">Beim Öffnen des Launchers wird einmal pro Woche eine neue JSON-Datei im gewählten Ordner angelegt. Sie enthält auch versteckte Apps, aber keinen Suchverlauf. Ältere Dateien bleiben erhalten.</string>
+    <string name="backup_weekly_failed">Sicherung fehlgeschlagen. Prüfe den Speicherplatz und wähle den Ordner bei Bedarf erneut.</string>
 </resources>

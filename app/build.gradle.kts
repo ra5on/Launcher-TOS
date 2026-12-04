@@ -15,6 +15,7 @@ android {
     defaultConfig {
         applicationId = "de.umstieg.launcher"
         minSdk = 26
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 37
         versionCode = 130
         versionName = "1.3.0"
@@ -78,6 +79,9 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.test.rule)
+    debugImplementation(libs.compose.test.manifest)
 }
 
 /** Kopiert LICENSE und THIRD_PARTY_LICENSES in die Assets (Anzeige unter „Über & Lizenzen“). */

@@ -256,7 +256,7 @@ fun AppMenuSheet(vm: HomeViewModel, d: LauncherData, app: AppInfo, actions: Home
         Column(
             Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
-                .background(if (c.dark) Color(0xF2141B27) else Color(0xF7F2F4F7))
+                .background(if (c.dark) Tos.DarkMenu else Tos.LightMenu)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .windowInsetsPadding(WindowInsets.systemBars)
                 .padding(20.dp),
@@ -414,12 +414,12 @@ fun Onboarding(onDone: () -> Unit) {
     )
     val (icon, title, text) = steps[step]
     Box(
-        Modifier.fillMaxSize().background(Color(0xB30B0F16))
+        Modifier.fillMaxSize().background(Tos.IntroScrim)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            Modifier.padding(24.dp).fillMaxWidth().glass(RoundedCornerShape(30.dp), Color(0xE6182233), Tos.GlassLine).padding(24.dp),
+            Modifier.padding(24.dp).fillMaxWidth().glass(RoundedCornerShape(30.dp), Tos.IntroCard, Tos.GlassLine).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.size(64.dp).background(Tos.Accent, RoundedCornerShape(20.dp)), contentAlignment = Alignment.Center) {

@@ -46,8 +46,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -66,6 +66,7 @@ import de.umstieg.launcher.core.AppItem
 import de.umstieg.launcher.core.FolderBackground
 import de.umstieg.launcher.core.FolderItem
 import de.umstieg.launcher.core.Slot
+import de.umstieg.launcher.ui.drawer.rememberZoomFrom
 import de.umstieg.launcher.ui.theme.Inter
 import de.umstieg.launcher.ui.theme.LocalPanelColors
 import de.umstieg.launcher.ui.theme.Tos
@@ -86,12 +87,12 @@ fun FolderOverlay(folder: FolderItem, env: GridEnv, onGeometry: (Rect, GridGeome
     val rows = ceil(folder.apps.size / columns.toFloat()).toInt().coerceAtLeast(1)
     val ink = if (c.dark) Tos.Ink else c.content
     var panelBounds by remember { mutableStateOf(Rect.Zero) }
-    val maxPanel = (LocalConfiguration.current.screenHeightDp * 0.62f).dp
-    val zoom = de.umstieg.launcher.ui.drawer.rememberZoomFrom(vm.folderOrigin)
+    val maxPanel = LocalWindowInfo.current.containerDpSize.height * 0.62f
+    val zoom = rememberZoomFrom(vm.folderOrigin)
     fun close() = zoom.close { vm.openFolder(null) }
     val bg = when (settings.folderBackground) {
-        FolderBackground.GLASS -> if (c.dark) Color(0xD91B2738) else Color(0xF5F7FAFC)
-        FolderBackground.SOLID -> if (c.dark) Color(0xF2182233) else Color(0xFAF2F4F7)
+        FolderBackground.GLASS -> Tos.FolderGlass
+        FolderBackground.SOLID -> c.background
     }
 
     Box(
@@ -113,7 +114,7 @@ fun FolderOverlay(folder: FolderItem, env: GridEnv, onGeometry: (Rect, GridGeome
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                     .padding(horizontal = 18.dp, vertical = 22.dp),
             ) {
-                FolderTitle(folder, ink, c.secondary, vm, onClose = { close() })
+                FolderTitle(folder, ink, Tos.Secondary, vm, onClose = { close() })
                 Spacer(Modifier.height(18.dp))
                 BoxWithConstraints(Modifier.fillMaxWidth().heightIn(max = maxPanel).verticalScroll(rememberScrollState())) {
                     val cellW = maxWidth / columns

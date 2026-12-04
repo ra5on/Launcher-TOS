@@ -1,19 +1,19 @@
 package de.umstieg.launcher.core
 
+import kotlin.math.roundToInt
+
 /** Glas-Tönung und Erkennung heller Hintergrundbilder (reine Logik, getestet). */
 object GlassLogic {
-    /**
-     * Deckkraft der Glasfläche zu einer Tönung 0..100. 50 % (Standard) ergibt eine deutlich sichtbare,
-     * dunkle Fläche (ca. 0,41), auf hellen Fotos zusätzlich kräftiger.
+    /** Readable even over a bright patch or an unclassified live wallpaper.
+     * Interpolate from a role-specific minimum so increasing tint always has an effect.
      */
-    fun fillAlpha(tint: Int, lightWallpaper: Boolean): Float {
-        val t = tint.coerceIn(0, 100) / 100f
-        val base = 0.10f + 0.62f * t
-        return if (lightWallpaper) (base + 0.18f).coerceAtMost(0.85f) else base
+    fun opacity(tint: Int, minimum: Float, maximum: Float, contrast: Boolean): Float {
+        val start = if (contrast) minimum + (maximum - minimum) * 0.60f else minimum
+        val end = if (contrast) 1f else maximum
+        return start + (end - start) * tint.coerceIn(0, 100) / 100f
     }
 
-    /** Anteil Dunkel (0) bis Weiß (1) im Farbton: ganz durchsichtig wirkt hell, getönt dunkel. */
-    fun whiteShare(tint: Int): Float = (1f - tint.coerceIn(0, 100) / 25f).coerceIn(0f, 1f)
+    fun radius(strength: Float): Int = (60 * strength.coerceIn(0f, 1f)).roundToInt()
 
     /**
      * Hell? Entweder sagt es das System (dunkle Schrift passt) oder die Hauptfarben sind hell. Fotos mit

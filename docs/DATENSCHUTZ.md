@@ -1,6 +1,6 @@
 # Datenschutzerklärung – Launcher TOS
 
-Stand: 24. November 2026 (Version 1.2.0)
+Stand 4. Dezember 2026 · Entwicklungszweig
 
 **Verantwortlich:** ra5on (https://github.com/ra5on)
 
@@ -22,8 +22,8 @@ Die Prüfung lässt sich unter „Einstellungen → Updates“ abschalten; dann 
 ## Welche Daten die App auf dem Gerät verarbeitet
 
 - **Homescreen-Layout und Einstellungen** (Seiten, Ordner, Dock, Widgets, eigene App-Namen,
-  ausgeblendete Apps): nur lokal im App-Speicher. Keine Cloud-Sicherung; die Geräteübertragung von
-  Android ist ausgeschlossen.
+  ausgeblendete Apps) liegen einschließlich einer Wiederherstellungskopie im privaten App-Speicher.
+  Die Cloud-Sicherung und die Geräteübertragung von Android sind ausgeschaltet.
 - **Suchverlauf und zuletzt gestartete Apps:** nur lokal, in den Einstellungen abschaltbar und löschbar.
 - **Liste der installierten Apps:** wird zur Anzeige gelesen, nicht gespeichert außer als Teil des Layouts.
 - **Benachrichtigungen und Medien-Informationen** (nur wenn der Nutzer den Benachrichtigungszugriff
@@ -51,13 +51,19 @@ Suchmaschine den Suchbegriff.
 ## Export
 
 Beim Exportieren schreibt die App das Layout als JSON-Datei an einen Ort, den der Nutzer selbst
-auswählt. Weitere Weitergabe findet nicht statt.
+auswählt. Ein manueller Export enthält auch gespeicherte Suchbegriffe und zuletzt gestartete Apps.
+
+Die freiwillige wöchentliche Sicherung schreibt beim Öffnen des Launchers in einen vom Nutzer
+freigegebenen Ordner. Sie enthält wie die interne Wiederherstellungskopie keine Suchbegriffe
+und keine Liste der zuletzt gestarteten Apps. Layout und Liste versteckter Apps sind in den
+JSON-Dateien lesbar. Ältere Exporte bleiben erhalten, auch nach dem Abschalten der Funktion.
+Ein gewählter Speicheranbieter kann eigene Übertragungs- und Sicherungsregeln haben.
 
 ## Berechtigungen
 
-Alle Berechtigungen sind optional und in der App unter „Einstellungen → Berechtigungen“ erklärt
+Besondere Zugriffe sind optional und in der App unter „Einstellungen → Berechtigungen“ erklärt
 (Benachrichtigungszugriff, „Nicht stören“, Systemeinstellungen ändern, Statusleiste aufklappen,
-Netzwerkstatus lesen, Geräte-Sperre, Deinstallation anfragen, Bedienungshilfe, Kontakte, Mediendateien).
+Netzwerk- und WLAN-Status lesen, Bluetooth-Status bis Android 11, Geräte-Sperre, Deinstallation anfragen, Bedienungshilfe, Kontakte, Mediendateien).
 Internet nutzt die App nur für die Update-Prüfung bei GitHub (siehe oben).
 
 ## Kontakt

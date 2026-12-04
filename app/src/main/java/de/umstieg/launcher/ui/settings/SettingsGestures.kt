@@ -356,7 +356,7 @@ private fun ActionPreview(a: GestureAction) {
             GestureAction.SYSTEM_NOTIFICATIONS -> 24.dp to Color.White
             GestureAction.SYSTEM_QUICK_SETTINGS -> 46.dp to Color.White
             GestureAction.SEARCH -> 8.dp to Color.White.copy(alpha = 0.5f)
-            GestureAction.APP_DRAWER -> 46.dp to Color(0x99D678FF)
+            GestureAction.APP_DRAWER -> 46.dp to Tos.DrawerGesturePreview
             else -> 0.dp to Color.Transparent
         }
         if (h > 0.dp) Box(Modifier.padding(2.dp).fillMaxWidth().height(h).clip(RoundedCornerShape(4.dp)).background(col))

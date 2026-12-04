@@ -55,6 +55,7 @@ import de.umstieg.launcher.core.DropTarget
 import de.umstieg.launcher.core.FolderItem
 import de.umstieg.launcher.core.HomeItem
 import de.umstieg.launcher.core.HomeLayout
+import de.umstieg.launcher.core.LabelColor
 import de.umstieg.launcher.core.LauncherData
 import de.umstieg.launcher.core.LauncherSettings
 import de.umstieg.launcher.core.LayoutOps
@@ -64,6 +65,7 @@ import de.umstieg.launcher.data.AppInfo
 import de.umstieg.launcher.data.WidgetHostHolder
 import de.umstieg.launcher.ui.icons.SuperellipseShape
 import de.umstieg.launcher.ui.theme.Inter
+import de.umstieg.launcher.ui.theme.LocalPanelColors
 import de.umstieg.launcher.ui.theme.LocalTosStyle
 import de.umstieg.launcher.ui.theme.Tos
 import de.umstieg.launcher.ui.theme.glass
@@ -104,7 +106,7 @@ fun PageGrid(
         val showLabels = s.labelsHome && cellH - wanted >= 36.dp
         val labelSpace = if (showLabels) wanted else 0.dp
         val iconSize = iconDp(s.iconSize, minOf(cellW * 0.86f, cellH - labelSpace - 4.dp))
-        val style = iconStyle(env.vm.icons, s, env.shape, iconSize)
+        val style = iconStyle(env.vm.icons, s, env.shape, iconSize, LocalPanelColors.current.dark)
         val iconPx = with(density) { iconSize.toPx() }
         val dy = with(density) { -labelSpace.toPx() / 2f }
         SideEffect { onMetrics(dy, iconPx) }
@@ -212,17 +214,17 @@ fun Dock(env: GridEnv, layout: HomeLayout, onGeometry: (DockGeometry) -> Unit) {
     val shape = RoundedCornerShape(percent = (s.dockRounding / 2).coerceIn(0, 50))
     val bg = when (s.dockBackground) {
         DockBackground.GLASS -> {
-            val glass = Tos.Glass
+            val glass = if (s.labelsDock) Tos.Glass else LocalTosStyle.current.dock
             val rim = Tos.GlassLine
             val style = LocalTosStyle.current
             val fill = if (style.lightWallpaper || style.highContrast) glass else glass.copy(alpha = glass.alpha.coerceAtLeast(0.20f))
-            val top = lerp(fill, Color.White.copy(alpha = fill.alpha), if (style.highContrast) 0f else 0.14f)
-            val bottom = lerp(fill, Color(0xFF0D1722).copy(alpha = fill.alpha), 0.28f)
+            val top = if (s.labelsDock) fill else lerp(fill, Color.White.copy(alpha = fill.alpha), if (style.highContrast) 0f else 0.14f)
+            val bottom = if (s.labelsDock) fill else lerp(fill, Color(0xFF0D1722).copy(alpha = fill.alpha), 0.28f)
             Modifier
                 .background(Brush.verticalGradient(listOf(top, fill, bottom)), shape)
                 .border(1.dp, rim, shape)
         }
-        DockBackground.SOLID -> Modifier.background(Color(0xE6141B27), shape)
+        DockBackground.SOLID -> Modifier.background(LocalPanelColors.current.background, shape)
         DockBackground.TRANSPARENT -> Modifier
     }
     BoxWithConstraints(
@@ -235,7 +237,7 @@ fun Dock(env: GridEnv, layout: HomeLayout, onGeometry: (DockGeometry) -> Unit) {
     ) {
         val slotW = maxWidth / s.dockCount
         val iconSize = iconDp(s.iconSize, slotW * 0.86f)
-        val style = iconStyle(env.vm.icons, s, env.shape, iconSize)
+        val style = iconStyle(env.vm.icons, s, env.shape, iconSize, LocalPanelColors.current.dark)
         val labelSpace = if (s.labelsDock) (labelHeight(s.fontScale).value * density.fontScale).dp + 6.dp else 0.dp
         val iconPx = with(density) { iconSize.toPx() }
         val target = env.drag.target
@@ -252,6 +254,8 @@ fun Dock(env: GridEnv, layout: HomeLayout, onGeometry: (DockGeometry) -> Unit) {
                     Box(Modifier.size(width = slotW, height = iconSize + labelSpace), contentAlignment = Alignment.TopCenter) {
                         ItemCell(
                             item = item, slot = Slot.Dock(i), env = env, style = style, showLabel = s.labelsDock,
+                            labelColor = if (s.dockBackground != DockBackground.TRANSPARENT &&
+                                s.labelColor == LabelColor.AUTO) Tos.Content else null,
                             highlighted = target is DropTarget.Dock && target.merge && env.d.layout.dock.getOrNull(target.index)?.id == item.id,
                         )
                     }
@@ -286,7 +290,7 @@ private fun GridWidget(item: WidgetItem, env: GridEnv, width: Dp, height: Dp) {
                 Modifier
                     .align(Alignment.BottomEnd)
                     .padding(6.dp)
-                    .background(Color(0xD1282C36), RoundedCornerShape(12.dp))
+                    .background(Tos.EditBadge, RoundedCornerShape(12.dp))
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             ) {
                 Text(
@@ -308,7 +312,7 @@ fun WidgetView(holder: WidgetHostHolder, widgetId: Int, width: Dp, height: Dp, m
     val info = remember(widgetId) { holder.info(widgetId) }
     if (info == null) {
         Box(modifier.background(Color.White.copy(alpha = 0.08f)), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.widget_unavailable), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Tos.Ink2))
+            Text(stringResource(R.string.widget_unavailable), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Tos.Secondary))
         }
         return
     }

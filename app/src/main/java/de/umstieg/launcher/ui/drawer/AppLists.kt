@@ -44,7 +44,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.umstieg.launcher.R
 import de.umstieg.launcher.core.AppCategory
+import de.umstieg.launcher.core.AppKey
 import de.umstieg.launcher.core.Categories
+import de.umstieg.launcher.core.IconOptions
 import de.umstieg.launcher.core.LauncherData
 import de.umstieg.launcher.data.AppInfo
 import de.umstieg.launcher.data.IconLoader
@@ -55,7 +57,7 @@ import de.umstieg.launcher.ui.theme.Tos
 import kotlinx.coroutines.launch
 
 /** Sichtbare Apps für Übersicht und Suche (ohne ausgeblendete), alphabetisch. */
-fun visibleApps(d: LauncherData, apps: Map<de.umstieg.launcher.core.AppKey, AppInfo>): List<AppInfo> =
+fun visibleApps(d: LauncherData, apps: Map<AppKey, AppInfo>): List<AppInfo> =
     apps.values.filter { it.key !in d.hiddenApps }.sortedBy { it.label.lowercase() }
 
 @Composable
@@ -143,7 +145,7 @@ fun AppRow(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppIconImage(loader, app, de.umstieg.launcher.core.IconOptions(d.settings.legacyBackground, d.settings.legacyColor, d.settings.themedIcons), shape, 44.dp)
+        AppIconImage(loader, app, IconOptions(d.settings.legacyBackground, d.settings.legacyColor, d.settings.themedIcons), shape, 44.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 17.sp, color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -190,7 +192,7 @@ fun LetterRail(letters: List<Char>, listState: LazyListState, indexOf: (Char) ->
                 Modifier.size(20.dp).background(if (on) Tos.Accent else androidx.compose.ui.graphics.Color.Transparent, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(l.toString(), style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = if (on) Tos.AccentInk else Tos.Ink2))
+                Text(l.toString(), style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = if (on) Tos.AccentInk else Tos.Secondary))
             }
         }
     }
@@ -203,11 +205,11 @@ fun lettersOf(apps: List<AppInfo>): List<Char> = apps.map { Categories.indexLett
 @Composable
 fun RoundGlyph(icon: Int, description: String?, onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp).padding(4.dp).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.12f), CircleShape)
+        Modifier.size(48.dp).padding(4.dp).background(Tos.GlassStrong, CircleShape)
             .combinedClickableCompat(onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), description, tint = Tos.Ink, modifier = Modifier.size(20.dp))
+        Icon(painterResource(icon), description, tint = Tos.Content, modifier = Modifier.size(20.dp))
     }
 }
 

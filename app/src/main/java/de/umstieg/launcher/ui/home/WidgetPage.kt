@@ -7,8 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -37,11 +37,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -79,7 +79,7 @@ fun WidgetPage(vm: HomeViewModel, d: LauncherData, actions: HomeActions) {
         ) {
             Text(
                 stringResource(R.string.widgets_page_heading),
-                style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 26.sp, color = Tos.Ink),
+                style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 26.sp, color = Tos.Content),
                 modifier = Modifier.semantics { heading() },
             )
             if (entries.isNotEmpty()) {
@@ -99,9 +99,9 @@ fun WidgetPage(vm: HomeViewModel, d: LauncherData, actions: HomeActions) {
                 Modifier.fillMaxWidth().glass(shape, Tos.Glass, Tos.GlassLine).padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(painterResource(R.drawable.ic_lucide_layout_dashboard), null, tint = Tos.Ink2, modifier = Modifier.size(36.dp))
+                Icon(painterResource(R.drawable.ic_lucide_layout_dashboard), null, tint = Tos.Secondary, modifier = Modifier.size(36.dp))
                 Spacer(Modifier.height(10.dp))
-                Text(stringResource(R.string.widgets_empty), style = TextStyle(fontFamily = Inter, fontSize = 17.sp, color = Tos.Ink2))
+                Text(stringResource(R.string.widgets_empty), style = TextStyle(fontFamily = Inter, fontSize = 17.sp, color = Tos.Secondary))
                 Spacer(Modifier.height(16.dp))
                 PillButton(stringResource(R.string.widgets_add), accent = true) { vm.showWidgetPicker(WidgetTarget.Page) }
             }
@@ -140,7 +140,7 @@ fun WidgetPage(vm: HomeViewModel, d: LauncherData, actions: HomeActions) {
 @Composable
 private fun SmallAction(icon: Int, description: String, onClick: () -> Unit) {
     Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(painterResource(icon), description, tint = Tos.Ink, modifier = Modifier.size(20.dp))
+        Icon(painterResource(icon), description, tint = Tos.Content, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -158,19 +158,19 @@ fun WidgetPicker(vm: HomeViewModel, target: WidgetTarget, actions: HomeActions) 
             .sortedBy { it.first.lowercase() }
     }
     Column(
-        Modifier.fillMaxSize().background(Color(0xE60B0F16)).windowInsetsPadding(WindowInsets.systemBars).padding(horizontal = 16.dp),
+        Modifier.fillMaxSize().background(Tos.Sheet).windowInsetsPadding(WindowInsets.systemBars).padding(horizontal = 16.dp),
     ) {
         Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.widgets_pick), style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 28.sp, color = Tos.Ink), modifier = Modifier.weight(1f).semantics { heading() })
+            Text(stringResource(R.string.widgets_pick), style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 28.sp, color = Tos.Content), modifier = Modifier.weight(1f).semantics { heading() })
             Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { vm.showWidgetPicker(null) }, contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.ic_lucide_x), stringResource(R.string.close), tint = Tos.Ink)
+                Icon(painterResource(R.drawable.ic_lucide_x), stringResource(R.string.close), tint = Tos.Content)
             }
         }
-        if (groups.isEmpty()) Text(stringResource(R.string.widgets_none), style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Tos.Ink2))
+        if (groups.isEmpty()) Text(stringResource(R.string.widgets_none), style = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = Tos.Secondary))
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             groups.forEach { (app, list) ->
                 item(key = "h$app") {
-                    Text(app, style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Tos.Ink2), modifier = Modifier.padding(top = 10.dp))
+                    Text(app, style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = Tos.Secondary), modifier = Modifier.padding(top = 10.dp))
                 }
                 items(list, key = { it.provider.flattenToString() }) { info -> ProviderRow(info, pm) {
                     vm.showWidgetPicker(null)
@@ -185,7 +185,7 @@ fun WidgetPicker(vm: HomeViewModel, target: WidgetTarget, actions: HomeActions) 
 @Composable
 private fun ProviderRow(info: AppWidgetProviderInfo, pm: android.content.pm.PackageManager, onPick: () -> Unit) {
     val context = LocalContext.current
-    val density = androidx.compose.ui.platform.LocalDensity.current.density
+    val density = LocalDensity.current.density
     val preview: ImageBitmap? by produceState<ImageBitmap?>(null, info.provider) {
         value = withContext(Dispatchers.IO) {
             runCatching {
@@ -205,8 +205,8 @@ private fun ProviderRow(info: AppWidgetProviderInfo, pm: android.content.pm.Pack
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(info.loadLabel(pm), style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 16.sp, color = Tos.Ink))
-            Text(stringResource(R.string.widgets_size, w, h), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Tos.Ink2))
+            Text(info.loadLabel(pm), style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 16.sp, color = Tos.Content))
+            Text(stringResource(R.string.widgets_size, w, h), style = TextStyle(fontFamily = Inter, fontSize = 13.sp, color = Tos.Secondary))
         }
     }
 }

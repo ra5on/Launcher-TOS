@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
@@ -41,12 +42,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,6 +55,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -62,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.umstieg.launcher.R
 import de.umstieg.launcher.core.AppCategory
+import de.umstieg.launcher.core.AppKey
 import de.umstieg.launcher.core.AppMeta
 import de.umstieg.launcher.core.Categories
 import de.umstieg.launcher.core.LauncherData
@@ -106,7 +109,7 @@ fun TileGrid(vm: HomeViewModel, d: LauncherData, list: List<AppInfo>, shape: Sup
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(groups, key = { it.first.name }) { (cat, apps) -> CategoryTile(vm, d, cat, apps, shape) }
-        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) { Spacer(Modifier.height(40.dp)) }
+        item(span = { GridItemSpan(2) }) { Spacer(Modifier.height(40.dp)) }
     }
 }
 
@@ -145,7 +148,7 @@ private fun CategoryTile(vm: HomeViewModel, d: LauncherData, cat: AppCategory, a
                                     app != null -> {
                                         var iconBounds by remember { mutableStateOf(Rect.Zero) }
                                         AppIconImage(
-                                        vm.icons, app, d.settings.iconOptions(), shape, icon,
+                                        vm.icons, app, d.settings.iconOptions(LocalPanelColors.current.dark), shape, icon,
                                         modifier = Modifier
                                             .onGloballyPositioned { iconBounds = it.boundsInWindow() }
                                             .semantics { contentDescription = app.label }
@@ -160,7 +163,7 @@ private fun CategoryTile(vm: HomeViewModel, d: LauncherData, cat: AppCategory, a
                                         vm.openCategory(cat, bounds)
                                     }
                                     // Freier Platz: dezent angedeutet.
-                                    else -> Box(Modifier.size(icon).background(Color.White.copy(alpha = 0.06f), shape))
+                                    else -> Box(Modifier.size(icon).background(Tos.GlassStrong, shape))
                                 }
                             }
                         }
@@ -171,7 +174,7 @@ private fun CategoryTile(vm: HomeViewModel, d: LauncherData, cat: AppCategory, a
         Spacer(Modifier.height(8.dp))
         Text(
             name,
-            style = labelTextStyle(LabelLook(d.settings.fontScale, d.settings.labelWeight, 1, true, d.settings.labelColor), Tos.Ink).copy(fontSize = 16.sp),
+            style = labelTextStyle(LabelLook(d.settings.fontScale, d.settings.labelWeight, 1, true, d.settings.labelColor), Tos.Content).copy(fontSize = 16.sp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.clickable(onClickLabel = openLabel, role = Role.Button) { vm.openCategory(cat, bounds) }.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -184,7 +187,7 @@ private fun CategoryTile(vm: HomeViewModel, d: LauncherData, cat: AppCategory, a
 private fun MoreSlot(vm: HomeViewModel, d: LauncherData, apps: List<AppInfo>, rest: Int, shape: SuperellipseShape, size: Dp, onClick: () -> Unit) {
     val desc = pluralStringResource(R.plurals.drawer_more_apps, rest, rest)
     Box(
-        Modifier.size(size).background(Color.White.copy(alpha = 0.14f), shape).clickable(onClickLabel = desc, role = Role.Button, onClick = onClick)
+        Modifier.size(size).background(Tos.GlassStrong, shape).clickable(onClickLabel = desc, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = desc },
         contentAlignment = Alignment.Center,
     ) {
@@ -194,13 +197,13 @@ private fun MoreSlot(vm: HomeViewModel, d: LauncherData, apps: List<AppInfo>, re
                 Row(horizontalArrangement = Arrangement.spacedBy(size * 0.05f)) {
                     for (c in 0 until 2) {
                         val app = apps.getOrNull(r * 2 + c)
-                        if (app != null) AppIconImage(vm.icons, app, d.settings.iconOptions(), shape, size * 0.38f, shadow = Shadow.NONE) else Spacer(Modifier.size(size * 0.38f))
+                        if (app != null) AppIconImage(vm.icons, app, d.settings.iconOptions(LocalPanelColors.current.dark), shape, size * 0.38f, shadow = Shadow.NONE) else Spacer(Modifier.size(size * 0.38f))
                     }
                 }
             }
         }
-        Box(Modifier.matchParentSize().background(Color(0x730A0E14), shape), contentAlignment = Alignment.Center) {
-            Text("+$rest", style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.White))
+        Box(Modifier.matchParentSize().background(Tos.GlassControl, shape), contentAlignment = Alignment.Center) {
+            Text("+$rest", style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Tos.Content))
         }
     }
 }
@@ -247,13 +250,13 @@ fun rememberZoomFrom(origin: Rect?): ZoomState {
 
 /** Geöffnete Kategorie als Panel wie ein Ordner (Zoom aus der Kachel). */
 @Composable
-fun CategoryPanel(vm: HomeViewModel, d: LauncherData, apps: Map<de.umstieg.launcher.core.AppKey, AppInfo>, cat: AppCategory, origin: Rect?, shape: SuperellipseShape) {
+fun CategoryPanel(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppInfo>, cat: AppCategory, origin: Rect?, shape: SuperellipseShape) {
     val c = LocalPanelColors.current
     val list = remember(apps, d.hiddenApps) { visibleApps(d, apps) }
     val members = remember(list, cat, d.categoryOverrides) { categoryGroups(list, d.categoryOverrides).firstOrNull { it.first == cat }?.second.orEmpty() }
     val zoom = rememberZoomFrom(origin)
     val columns = 3
-    val maxPanel = (LocalConfiguration.current.screenHeightDp * 0.62f).dp
+    val maxPanel = LocalWindowInfo.current.containerDpSize.height * 0.62f
     fun close() = zoom.close { vm.openCategory(null, null) }
     Box(
         Modifier
@@ -269,13 +272,13 @@ fun CategoryPanel(vm: HomeViewModel, d: LauncherData, apps: Map<de.umstieg.launc
                 zoom.modifier
                     .padding(horizontal = 24.dp)
                     .fillMaxWidth()
-                    .glass(Tos.PanelShape, Color(0xE6141B27), Tos.GlassLine)
+                    .glass(Tos.PanelShape, Tos.Sheet, Tos.GlassLine)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                     .padding(horizontal = 18.dp, vertical = 22.dp),
             ) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(categoryName(cat), style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 30.sp, color = Tos.Ink), modifier = Modifier.weight(1f).semantics { heading() })
-                    Text(pluralStringResource(R.plurals.app_count, members.size, members.size), style = TextStyle(fontFamily = Inter, fontSize = 17.sp, color = Tos.Ink2))
+                    Text(categoryName(cat), style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = 30.sp, color = Tos.Content), modifier = Modifier.weight(1f).semantics { heading() })
+                    Text(pluralStringResource(R.plurals.app_count, members.size, members.size), style = TextStyle(fontFamily = Inter, fontSize = 17.sp, color = Tos.Secondary))
                 }
                 Spacer(Modifier.height(18.dp))
                 Column(Modifier.fillMaxWidth().heightIn(max = maxPanel).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -292,15 +295,15 @@ fun CategoryPanel(vm: HomeViewModel, d: LauncherData, apps: Map<de.umstieg.launc
                                         },
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
-                                        AppIconImage(vm.icons, app, d.settings.iconOptions(), shape, 60.dp, shadow = d.settings.iconShadow)
+                                        AppIconImage(vm.icons, app, d.settings.iconOptions(LocalPanelColors.current.dark), shape, 60.dp, shadow = d.settings.iconShadow)
                                         Spacer(Modifier.height(6.dp))
                                         // Zwei Zeilen mit Silbentrennung statt „Bambu Han…“.
                                         Text(
                                             app.label,
                                             style = TextStyle(
-                                                fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 16.sp, color = Tos.Ink,
-                                                textAlign = TextAlign.Center, hyphens = androidx.compose.ui.text.style.Hyphens.Auto,
-                                                lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph,
+                                                fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 16.sp, color = Tos.Content,
+                                                textAlign = TextAlign.Center, hyphens = Hyphens.Auto,
+                                                lineBreak = LineBreak.Paragraph,
                                             ),
                                             maxLines = 2,
                                             overflow = TextOverflow.Clip,
@@ -315,7 +318,7 @@ fun CategoryPanel(vm: HomeViewModel, d: LauncherData, apps: Map<de.umstieg.launc
                 }
             }
             Spacer(Modifier.height(28.dp))
-            Text(stringResource(R.string.category_panel_hint), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Tos.Ink2, textAlign = TextAlign.Center))
+            Text(stringResource(R.string.category_panel_hint), modifier = Modifier.background(Tos.GlassControl, Tos.PillShape).padding(8.dp), style = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = Tos.Secondary, textAlign = TextAlign.Center))
         }
     }
 }

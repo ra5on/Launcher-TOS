@@ -28,6 +28,9 @@ data class MediaInfo(
     val playing: Boolean,
     val positionMs: Long,
     val durationMs: Long,
+    val updatedAt: Long,
+    val speed: Float,
+    val canSeek: Boolean,
     internal val controller: MediaController,
 ) {
     fun playPause() {
@@ -51,12 +54,11 @@ class MediaCenter(context: Context, private val scope: CoroutineScope) {
     val sessions: StateFlow<List<MediaInfo>> = _sessions.asStateFlow()
 
     private var controllers: List<MediaController> = emptyList()
-    private val callback = object : MediaController.Callback() {
-        override fun onMetadataChanged(metadata: MediaMetadata?) = publish()
-        override fun onPlaybackStateChanged(state: PlaybackState?) = publish()
-        override fun onSessionDestroyed() = publish()
+    private val callbacks = mutableMapOf<MediaController, MediaController.Callback>()
+    private val metadata = mutableMapOf<MediaController, MediaMetadata?>()
+    private val listener = MediaSessionManager.OnActiveSessionsChangedListener { list ->
+        if (registered) attach(list.orEmpty())
     }
-    private val listener = MediaSessionManager.OnActiveSessionsChangedListener { list -> attach(list.orEmpty()) }
     private var registered = false
 
     fun start() {
@@ -70,28 +72,48 @@ class MediaCenter(context: Context, private val scope: CoroutineScope) {
         runCatching {
             val component = NotificationCenter.component(appContext)
             msm.addOnActiveSessionsChangedListener(listener, component, handler)
-            attach(msm.getActiveSessions(component))
             registered = true
-        }.onFailure { Log.w("TosMedia", "Mediensitzungen nicht verfügbar", it) }
+            attach(msm.getActiveSessions(component))
+        }.onFailure { unregister(); Log.w("TosMedia", "Mediensitzungen nicht verfügbar", it) }
     }
 
     private fun unregister() {
         if (!registered) return
         runCatching { msm.removeOnActiveSessionsChangedListener(listener) }
+            .onFailure { Log.w("TosMedia", "Could not remove listener", it) }
         attach(emptyList())
         registered = false
     }
 
-    private fun attach(list: List<MediaController>) {
-        controllers.forEach { runCatching { it.unregisterCallback(callback) } }
-        controllers = list
-        list.forEach { runCatching { it.registerCallback(callback, handler) } }
+    private fun attach(list: List<MediaController>): Unit {
+        val old = controllers.associateBy { it.sessionToken }
+        controllers = list.distinctBy { it.sessionToken }.map { old[it.sessionToken] ?: it }
+        for (removed in callbacks.keys.toList() - controllers.toSet()) {
+            callbacks.remove(removed)?.let { removed.unregisterCallback(it) }
+            metadata.remove(removed)
+        }
+        for (controller in controllers) {
+            if (controller in callbacks) continue
+            val callback = object : MediaController.Callback() {
+                override fun onMetadataChanged(value: MediaMetadata?) {
+                    if (callbacks[controller] !== this) return
+                    metadata[controller] = value
+                    publish()
+                }
+
+                override fun onPlaybackStateChanged(state: PlaybackState?) = publish()
+                override fun onSessionDestroyed() = attach(controllers - controller)
+            }
+            callbacks[controller] = callback
+            controller.registerCallback(callback, handler)
+            metadata[controller] = controller.metadata
+        }
         publish()
     }
 
     private fun publish() {
         _sessions.value = controllers.mapNotNull { c ->
-            val m = c.metadata ?: return@mapNotNull null
+            val m = metadata[c] ?: return@mapNotNull null
             val state = c.playbackState
             MediaInfo(
                 packageName = c.packageName,
@@ -99,7 +121,10 @@ class MediaCenter(context: Context, private val scope: CoroutineScope) {
                 artist = m.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: m.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST).orEmpty(),
                 album = m.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty(),
                 art = m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: m.getBitmap(MediaMetadata.METADATA_KEY_ART),
-                playing = state?.state == PlaybackState.STATE_PLAYING,
+                playing = state?.state in listOf(PlaybackState.STATE_PLAYING, PlaybackState.STATE_BUFFERING, PlaybackState.STATE_CONNECTING),
+                updatedAt = state?.lastPositionUpdateTime ?: 0L,
+                speed = if (state?.state == PlaybackState.STATE_PLAYING) state.playbackSpeed else 0f,
+                canSeek = ((state?.actions ?: 0L) and PlaybackState.ACTION_SEEK_TO) != 0L,
                 positionMs = state?.position ?: 0L,
                 durationMs = m.getLong(MediaMetadata.METADATA_KEY_DURATION),
                 controller = c,
@@ -108,18 +133,22 @@ class MediaCenter(context: Context, private val scope: CoroutineScope) {
     }
 
     /** Ausgabe-Auswahl des Systems (Lautsprecher, Kopfhörer …). */
-    fun showOutputSwitcher(context: Context) {
+    fun showOutputSwitcher(context: Context, packageName: String) {
         if (Build.VERSION.SDK_INT >= 34) {
             if (runCatching { MediaRouter2.getInstance(context).showSystemOutputSwitcher() }.getOrDefault(false)) return
         }
         runCatching {
             context.startActivity(
                 Intent("com.android.settings.panel.action.MEDIA_OUTPUT")
-                    .putExtra("com.android.settings.panel.extra.PACKAGE_NAME", sessions.value.firstOrNull()?.packageName ?: context.packageName)
+                    .putExtra("com.android.settings.panel.extra.PACKAGE_NAME", packageName)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }.onFailure {
             runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_SOUND_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                .onFailure {
+                    Log.w("TosMedia", "Output settings unavailable", it)
+                    android.widget.Toast.makeText(context, de.umstieg.launcher.R.string.qs_failed, android.widget.Toast.LENGTH_SHORT).show()
+                }
         }
     }
 }

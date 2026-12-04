@@ -69,7 +69,7 @@ class AppRepository(context: Context, private val scope: CoroutineScope) {
     private val appContext = context.applicationContext
     private val launcherApps = appContext.getSystemService(LauncherApps::class.java)
     private val userManager = appContext.getSystemService(UserManager::class.java)
-    private val collator = Collator.getInstance(Locale.GERMAN)
+    private val collator = Collator.getInstance(Locale.getDefault())
 
     private val _apps = MutableStateFlow<List<AppInfo>?>(null)
 

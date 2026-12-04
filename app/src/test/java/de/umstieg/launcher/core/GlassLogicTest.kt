@@ -7,12 +7,10 @@ import org.junit.Test
 
 class GlassLogicTest {
     @Test
-    fun defaultTintIsClearlyVisible() {
-        assertEquals(0.41f, GlassLogic.fillAlpha(50, false), 0.001f)
-        assertTrue(GlassLogic.fillAlpha(50, true) > 0.55f)
-        assertEquals(0.10f, GlassLogic.fillAlpha(0, false), 0.001f)
-        assertTrue(GlassLogic.fillAlpha(100, true) <= 0.85f)
-        assertTrue(GlassLogic.fillAlpha(70, false) > GlassLogic.fillAlpha(30, false))
+    fun radiusFollowsSlider() {
+        assertEquals(0, GlassLogic.radius(0f))
+        assertEquals(30, GlassLogic.radius(0.5f))
+        assertEquals(60, GlassLogic.radius(1f))
     }
 
     @Test

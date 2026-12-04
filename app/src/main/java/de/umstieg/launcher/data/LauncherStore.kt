@@ -36,14 +36,62 @@ object LauncherDataSerializer : Serializer<LauncherData> {
 
 /** Einziger DataStore des Prozesses (Homescreen und Einstellungen teilen ihn). */
 class LauncherStore(context: Context, scope: CoroutineScope) {
+    private val app = context.applicationContext
+    private val primary = File(app.filesDir, "datastore/launcher.json")
+    private val backup = LayoutBackup(File(primary.parentFile, "launcher.json.bak"))
     private val store: DataStore<LauncherData> = DataStoreFactory.create(
         serializer = LauncherDataSerializer,
-        corruptionHandler = ReplaceFileCorruptionHandler { LauncherData() },
+        corruptionHandler = ReplaceFileCorruptionHandler {
+            android.util.Log.w("LauncherStore", "Invalid layout. Trying local backup.")
+            val restored = backup.restore()
+            val message = if (restored != null) de.umstieg.launcher.R.string.backup_recovered
+                else de.umstieg.launcher.R.string.backup_missing
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                android.widget.Toast.makeText(context.applicationContext, message, android.widget.Toast.LENGTH_LONG).show()
+            }
+            restored ?: LauncherData()
+        },
         scope = scope,
-        produceFile = { File(context.applicationContext.filesDir, "datastore/launcher.json") },
+        produceFile = { primary },
     )
 
     val data: Flow<LauncherData> = store.data
 
-    suspend fun update(transform: (LauncherData) -> LauncherData): LauncherData = store.updateData { transform(it) }
+    suspend fun update(transform: (LauncherData) -> LauncherData): LauncherData = store.updateData { previous ->
+        val next = transform(previous)
+        if (previous != next) withContext(Dispatchers.IO) {
+            try {
+                backup.save(if (primary.exists()) previous else next)
+            } catch (e: java.io.IOException) {
+                android.util.Log.w("LauncherStore", "Local backup failed", e)
+                withContext(Dispatchers.Main) {
+                    android.widget.Toast.makeText(app, de.umstieg.launcher.R.string.backup_export_failed,
+                        android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        next
+    }
+}
+
+/** Serialized by DataStore's update transaction. A broken primary never overwrites the backup. */
+internal class LayoutBackup(private val file: File) {
+    fun save(data: LauncherData) {
+        file.parentFile?.mkdirs()
+        val tmp = File(file.parentFile, file.name + ".tmp")
+        tmp.outputStream().use {
+            it.write(LauncherJson.encode(data.copy(recentQueries = emptyList(), recentApps = emptyList())).encodeToByteArray())
+            it.fd.sync()
+        }
+        java.nio.file.Files.move(tmp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+    }
+
+    fun restore(): LauncherData? {
+        if (!file.exists()) return null
+        return try {
+            LauncherJson.decode(file.readText())
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
 }
