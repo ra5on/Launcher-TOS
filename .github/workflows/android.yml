@@ -22,20 +22,38 @@ jobs:
           java-version: '21'
       - run: python3 scripts/check-ui.py
       - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"'
-      - run: ./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest
+      - run: >-
+          ./gradlew :app:lintDebug :extras:lintDebug :app:testDebugUnitTest :extras:testDebugUnitTest
+          :app:assembleRelease :extras:assembleRelease :app:assembleDebug :extras:assembleDebug
+          :app:assembleDebugAndroidTest
+      - name: Check both release manifests
+        run: bash scripts/check-manifests.sh
+      - name: Prepare debug APKs and sign R8 test copies with the runner's debug key
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p test-apks unsigned
+          cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk test-apks/
+          for module in app extras; do
+            cp "$module/build/outputs/apk/debug/$module-debug.apk" test-apks/
+            cp "$module/build/outputs/apk/release/$module-release-unsigned.apk" unsigned/
+            "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign --ks "$HOME/.android/debug.keystore" \
+              --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android \
+              --out "test-apks/$module-r8.apk" "unsigned/$module-release-unsigned.apk"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: test-apks
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/androidTest/debug/*.apk
+          path: test-apks/*.apk
           if-no-files-found: error
           retention-days: 3
       - if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@v4
         with:
           name: unsigned
-          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          path: |
+            unsigned/app-release-unsigned.apk
+            unsigned/extras-release-unsigned.apk
           if-no-files-found: error
           retention-days: 1
 
@@ -59,10 +77,19 @@ jobs:
           target: default
           profile: pixel_6
           script: |
-            adb install debug/app-debug.apk
-            adb install androidTest/debug/app-debug-androidTest.apk
+            adb install app-debug.apk
+            adb install extras-debug.apk
+            adb install app-debug-androidTest.apk
             adb shell am instrument -w -e deviceTests true de.umstieg.launcher.test/androidx.test.runner.AndroidJUnitRunner | tee results
             grep -Eq '^OK \([1-9][0-9]* tests?\)' results
+            adb uninstall de.umstieg.launcher.test
+            adb uninstall de.umstieg.launcher.extras
+            adb uninstall de.umstieg.launcher
+            adb install app-r8.apk
+            adb install extras-r8.apk
+            adb install app-debug-androidTest.apk
+            adb shell am instrument -w -e deviceTests true de.umstieg.launcher.test/de.umstieg.launcher.R8IpcTest | tee r8-results
+            grep -Fq 'R8 IPC passed' r8-results
 
   signed-apk:
     needs: [build, emulator]
@@ -74,7 +101,7 @@ jobs:
         with:
           name: unsigned
       - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"'
-      - name: Sign the verified tag and check the publisher certificate
+      - name: Validate package versions, sign both APKs and check the publisher
         env:
           KEYSTORE: ${{ secrets.LAUNCHERTOS_KEYSTORE_BASE64 }}
           PASSWORD: ${{ secrets.LAUNCHERTOS_KEYSTORE_PASSWORD }}
@@ -83,20 +110,37 @@ jobs:
           set -euo pipefail
           umask 077
           tools="$ANDROID_HOME/build-tools/37.0.0"
-          version="${GITHUB_REF_NAME#v}"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          "$tools/aapt" dump badging app-release-unsigned.apk > manifest
-          grep -F "versionName='$version'" manifest
+          version_for() {
+            local pkg="$2" name code expected
+            "$tools/aapt" dump badging "$1" > manifest || return 1
+            grep -Fq "package: name='$pkg' " manifest || return 1
+            name=$(sed -n "1s/.*versionName='\([^']*\)'.*/\1/p" manifest)
+            code=$(sed -n "1s/.*versionCode='\([^']*\)'.*/\1/p" manifest)
+            [[ "$name" =~ ^(0|[1-9][0-9]{0,7})\.([0-9])\.([0-9])$ ]] || return 1
+            expected=$((BASH_REMATCH[1]*100 + BASH_REMATCH[2]*10 + BASH_REMATCH[3]))
+            [[ "$code" == "$expected" && "$expected" -gt 0 && "$expected" -le 2147483647 ]] || return 1
+            printf '%s' "$name"
+          }
+          version=$(version_for app-release-unsigned.apk de.umstieg.launcher)
+          test "$GITHUB_REF_NAME" = "v$version"
+          ext_version=$(version_for extras-release-unsigned.apk de.umstieg.launcher.extras)
           key="$RUNNER_TEMP/launcher.jks"
           trap 'rm -f "$key"' EXIT
           printf '%s' "$KEYSTORE" | base64 -d > "$key"
-          apk="LauncherTOS-$version.apk"
-          "$tools/apksigner" sign --ks "$key" --ks-key-alias launchertos-upload --ks-pass env:PASSWORD --key-pass env:PASSWORD --out "$apk" app-release-unsigned.apk
-          "$tools/apksigner" verify --verbose --print-certs "$apk" > cert
-          grep -Fx 'Number of signers: 1' cert
-          actual=$(sed -n 's/^.* certificate SHA-256 digest: //p' cert | sort -u)
-          test "$actual" = '2142791db9ee6283bbe1b7c05b5205ae96c433e363f4fe78fe71a5486c4a063c'
-          sha256sum "$apk" > SHA256SUMS
+          sign() {
+            "$tools/apksigner" sign --ks "$key" --ks-key-alias launchertos-upload \
+              --ks-pass env:PASSWORD --key-pass env:PASSWORD --out "$2" "$1"
+            "$tools/apksigner" verify --verbose --print-certs "$2" > cert
+            grep -Fx 'Number of signers: 1' cert
+            actual=$(sed -n 's/^.* certificate SHA-256 digest: //p' cert | sort -u)
+            test "$actual" = '2142791db9ee6283bbe1b7c05b5205ae96c433e363f4fe78fe71a5486c4a063c'
+          }
+          app="LauncherTOS-$version.apk"
+          extras="LauncherTOS-Extras-$ext_version.apk"
+          sign app-release-unsigned.apk "$app"
+          sign extras-release-unsigned.apk "$extras"
+          sha256sum "$app" "$extras" > SHA256SUMS
+          sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: signed-release
