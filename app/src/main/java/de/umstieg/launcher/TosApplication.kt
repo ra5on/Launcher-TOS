@@ -2,6 +2,7 @@ package de.umstieg.launcher
 
 import android.app.Application
 import de.umstieg.launcher.data.AppRepository
+import de.umstieg.launcher.data.ExtrasClient
 import de.umstieg.launcher.data.IconLoader
 import de.umstieg.launcher.data.LauncherController
 import de.umstieg.launcher.data.LauncherStore
@@ -19,7 +20,9 @@ class TosApplication : Application() {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val controller: LauncherController by lazy {
+        val extras = ExtrasClient(this).also { it.start() }
         LauncherController(
+            extras = extras,
             context = this,
             scope = appScope,
             store = LauncherStore(this, CoroutineScope(SupervisorJob() + Dispatchers.IO)),

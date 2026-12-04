@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.MediaStore
 import androidx.core.net.toUri
+import de.umstieg.launcher.BuildConfig
+import de.umstieg.launcher.core.ExtrasMigration
 import de.umstieg.launcher.R
 import de.umstieg.launcher.core.iconOptions
 import de.umstieg.launcher.core.AppKey
@@ -50,6 +52,7 @@ class LauncherController(
     val widgets: WidgetHostHolder,
     val updater: Updater,
     val permissions: PermissionHelp,
+    val extras: ExtrasGateway = NoExtras,
 ) {
     private val appContext = context.applicationContext
     val weeklyBackup = WeeklyBackup(appContext, scope, store)
@@ -66,15 +69,18 @@ class LauncherController(
     }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
     /** Badge-Zahlen je Paket/Profil (leer ohne Benachrichtigungszugriff). */
-    val badgeCounts: StateFlow<Map<String, Int>> = NotificationCenter.notifications
-        .map { BadgeCounter.count(NotificationCenter.facts(appContext, it)) }
+    val badgeCounts: StateFlow<Map<String, Int>> = extras.notifications.notifications
+        .map { BadgeCounter.count(NotificationGateway.facts(appContext, it)) }
         .stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
     fun start() {
         apps.start()
         // Abgleich erst, wenn Speicher UND vollständige App-Liste da sind; danach bei jeder Änderung der Liste.
         scope.launch {
-            store.data.first()
+            store.update {
+                ExtrasMigration.apply(it, BuildConfig.VERSION_CODE,
+                    permissions.attempted(PermissionHelp.Kind.LISTENER), permissions.legacyListenerEnabled())
+            }
             combine(apps.apps.filterNotNull(), apps.unavailablePackages) { list, unavailable -> list to unavailable }
                 .collect { (list, unavailable) -> reconcile(list, unavailable) }
         }
@@ -100,7 +106,10 @@ class LauncherController(
                 }
             }
         }
-        media.start()
+        scope.launch {
+            store.data.map { it.settings }.distinctUntilChanged().collect(extras::configure)
+        }
+        media.start(extras)
         // Nicht mehr genutzte Widget-IDs beim Host freigeben.
         scope.launch {
             var previous: Set<Int>? = null
@@ -123,15 +132,11 @@ class LauncherController(
         scope.launch { updater.check() }
     }
 
-    /** Manuelle Prüfung („Jetzt suchen“). */
     /** Aktueller Schritt des Einrichtungsassistenten (überlebt das Neuerstellen der Activity). */
     @Volatile
     var setupIndex: Int = 0
 
-    /** Nur diesen einen Schritt zeigen (z. B. Benachrichtigungszugriff aus einem Panel). */
-    @Volatile
-    var setupOnly: de.umstieg.launcher.core.SetupStep? = null
-
+    /** Manuelle Prüfung („Jetzt suchen“). */
     fun checkForUpdate() {
         updateLayout { it.copy(lastUpdateCheck = System.currentTimeMillis()) }
         scope.launch { updater.check() }
@@ -286,7 +291,10 @@ class LauncherController(
         val installed = list.map { it.key }.toSet()
         store.update {
             // Installierte, aber im Import fehlende Apps gelten als bekannt (kommen nicht automatisch dazu).
-            imported.copy(knownApps = imported.knownApps + installed, initialized = true)
+            imported.copy(
+                knownApps = imported.knownApps + installed, initialized = true,
+                lastSeenVersionCode = it.lastSeenVersionCode, extrasMigrationHint = it.extrasMigrationHint,
+            )
         }
         apps.apps.value?.let { reconcile(it, apps.unavailablePackages.value) }
     }

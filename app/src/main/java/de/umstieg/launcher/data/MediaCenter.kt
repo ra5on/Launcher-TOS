@@ -6,7 +6,6 @@ import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.MediaRouter2
 import android.media.session.MediaController
-import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Build
 import android.os.Handler
@@ -42,13 +41,9 @@ data class MediaInfo(
     fun seekTo(ms: Long) = controller.transportControls.seekTo(ms)
 }
 
-/**
- * Mediensitzungen über MediaSessionManager – nur möglich, solange der Benachrichtigungszugriff
- * erteilt ist (dafür ist der Listener-Dienst die Berechtigung).
- */
+/** The optional service provides tokens. Controllers and their callbacks stay on the main thread. */
 class MediaCenter(context: Context, private val scope: CoroutineScope) {
     private val appContext = context.applicationContext
-    private val msm = appContext.getSystemService(MediaSessionManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
     private val _sessions = MutableStateFlow<List<MediaInfo>>(emptyList())
     val sessions: StateFlow<List<MediaInfo>> = _sessions.asStateFlow()
@@ -56,33 +51,13 @@ class MediaCenter(context: Context, private val scope: CoroutineScope) {
     private var controllers: List<MediaController> = emptyList()
     private val callbacks = mutableMapOf<MediaController, MediaController.Callback>()
     private val metadata = mutableMapOf<MediaController, MediaMetadata?>()
-    private val listener = MediaSessionManager.OnActiveSessionsChangedListener { list ->
-        if (registered) attach(list.orEmpty())
-    }
-    private var registered = false
 
-    fun start() {
-        scope.launch {
-            NotificationCenter.connected.collect { connected -> handler.post { if (connected) register() else unregister() } }
+    fun start(extras: ExtrasGateway) {
+        scope.launch(kotlinx.coroutines.Dispatchers.Main.immediate) {
+            extras.mediaTokens.collect { tokens ->
+                attach(tokens.mapNotNull { runCatching { MediaController(appContext, it) }.getOrNull() })
+            }
         }
-    }
-
-    private fun register() {
-        if (registered) return
-        runCatching {
-            val component = NotificationCenter.component(appContext)
-            msm.addOnActiveSessionsChangedListener(listener, component, handler)
-            registered = true
-            attach(msm.getActiveSessions(component))
-        }.onFailure { unregister(); Log.w("TosMedia", "Mediensitzungen nicht verfügbar", it) }
-    }
-
-    private fun unregister() {
-        if (!registered) return
-        runCatching { msm.removeOnActiveSessionsChangedListener(listener) }
-            .onFailure { Log.w("TosMedia", "Could not remove listener", it) }
-        attach(emptyList())
-        registered = false
     }
 
     private fun attach(list: List<MediaController>): Unit {

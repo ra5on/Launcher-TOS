@@ -10,6 +10,7 @@ import de.umstieg.launcher.data.DeviceSliders
 import de.umstieg.launcher.data.QuietAction
 import de.umstieg.launcher.data.QuietMode
 import de.umstieg.launcher.data.TileStatus
+import de.umstieg.launcher.extras.api.ExtrasApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -73,7 +74,7 @@ class DeviceTest {
     }
 
     @Test fun sessionsFollowMetadataBufferingAndDestruction() {
-        val component = de.umstieg.launcher.data.NotificationCenter.component(ctx).flattenToString()
+        val component = android.content.ComponentName(ExtrasApi.EXTRAS_PACKAGE, ExtrasApi.LISTENER_CLASS).flattenToString()
         val sessions = (ctx.applicationContext as TosApplication).controller.media.sessions
         val one = android.media.session.MediaSession(ctx, "TestOne")
         val two = android.media.session.MediaSession(ctx, "TestTwo")
