@@ -89,7 +89,7 @@ sind zwei getrennte Gesten. Der obere Rand ist geteilt (links/Mitte/rechts) oder
 
 | Geste | Standard | Phase |
 |---|---|---|
-| Oberer Rand links (geteilt) | eigene Benachrichtigungen | P2 |
+| Oberer Rand links (geteilt) | Android-Leiste, mit Extras eigene Benachrichtigungen | P2 |
 | Oberer Rand Mitte (geteilt) | Suche | P2 |
 | Oberer Rand rechts (geteilt) | eigener Schnellzugriff | P2 |
 | Oberer Rand (ungeteilt) | System-Benachrichtigungen | P2 |
@@ -100,24 +100,29 @@ sind zwei getrennte Gesten. Der obere Rand ist geteilt (links/Mitte/rechts) oder
 | Zwei-Finger-Zoom | Seitenübersicht | P3 |
 | Oberer Rand geteilt / ungeteilt | geteilt | P2 |
 | Breite der Bereiche links/rechts (geteilt) | 20–50 % je Seite | P2 |
-| Höhe der Randzone (beginnt direkt unter der Statusleiste) | 24–64 dp (Standard 56) | P2 |
+| Höhe der Randzone (beginnt direkt unter der Statusleiste) | 5–40 % der Bildschirmhöhe (Standard 25 %) | P2 |
 
 Vorlagen (Schnellwahl oben auf der Gesten-Seite; einzelne Änderung → „Eigen“):
 
 | Vorlage | Oberer Rand | Bildschirmmitte nach unten | Nach oben |
 |---|---|---|---|
-| Launcher TOS (Standard) | geteilt: links eigene Benachrichtigungen, Mitte Suche, rechts eigener Schnellzugriff | Suche | nichts |
+| Launcher TOS (Standard) | geteilt, links Benachrichtigungen, Mitte Suche, rechts eigener Schnellzugriff | Suche | nichts |
 | Android-Standard | ungeteilt: System-Benachrichtigungen | System-Benachrichtigungen | Suche |
 | Android + Suche | ungeteilt: System-Benachrichtigungen | Suche | nichts |
 | Eigen | jede Geste einzeln | | |
 
 Die Suche bleibt immer erreichbar (Lupe im Seitenindikator), auch wenn keine Geste sie öffnet.
-System-Panels werden über die Statusleiste geöffnet (EXPAND_STATUS_BAR); klappt das auf einem Gerät
-nicht, erscheint ein Hinweis (kein Bedienungshilfe-Dienst).
+Für die Android-Leiste verwendet der Launcher die aktive Bedienungshilfe von Extras
+oder die Statusleistenschnittstelle. Wenn das System diese nicht unterstützt, erscheint ein Hinweis.
 
-\* „Bildschirm sperren“ braucht einen Bedienungshilfe-Dienst und ist deshalb optional.
+\* „Bildschirm sperren“ erfordert Android 9 und die Bedienungshilfe von Launcher TOS Extras.
+Ohne diese bleibt die Belegung gespeichert und ruht.
 
 ## 9. Benachrichtigungen & Badges
+
+Diese Seite und die Medienkachel im Schnellzugriff erscheinen erst mit verbundenen Extras.
+Die Funktionen benötigen den Benachrichtigungszugriff der Zusatz-App.
+
 | Einstellung | Werte | Phase |
 |---|---|---|
 | Zahlen-Badges | an/aus (braucht Benachrichtigungszugriff) | P2 |
@@ -175,10 +180,10 @@ nicht, erscheint ein Hinweis (kein Bedienungshilfe-Dienst).
 | Bewegung reduzieren | an/aus, folgt der Systemeinstellung | P2 |
 
 ## 16. Datenschutz & Berechtigungen
-Übersicht jeder Berechtigung mit kurzer Erklärung und Schalter zum Widerrufen:
-Benachrichtigungszugriff (Badges, Benachrichtigungsliste, Medien),
-Nicht-stören-Zugriff, Systemeinstellungen ändern (Helligkeit, Drehsperre), optional
-Bedienungshilfe. Keine Internetberechtigung, kein Tracking.
+Die Basis-App erklärt „Nicht stören“, Änderungen an Systemeinstellungen und weitere Zugriffe.
+Internet nutzt sie für die Prüfung und den Download von GitHub-Releases.
+Unter **Extras** kannst du die Zusatz-App installieren, aktualisieren oder entfernen.
+Nur diese App bietet die Bedienungshilfe und den Benachrichtigungszugriff. Beide sind freiwillig.
 
 ## 17. Sichern & Profile
 | Einstellung | Werte | Phase |

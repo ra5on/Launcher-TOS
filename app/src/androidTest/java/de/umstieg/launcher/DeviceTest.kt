@@ -10,6 +10,7 @@ import de.umstieg.launcher.data.DeviceSliders
 import de.umstieg.launcher.data.QuietAction
 import de.umstieg.launcher.data.QuietMode
 import de.umstieg.launcher.data.TileStatus
+import de.umstieg.launcher.extras.api.ExtrasApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -68,15 +69,68 @@ class DeviceTest {
     }
 
     private fun awaitState(condition: () -> Boolean) {
-        repeat(40) { if (condition()) return; Thread.sleep(100) }
+        repeat(80) { if (condition()) return; Thread.sleep(100) }
         assertTrue(condition())
     }
 
+    private val extras get() = (ctx.applicationContext as TosApplication).controller.extras
+    private val listener get() = android.content.ComponentName(ExtrasApi.EXTRAS_PACKAGE, ExtrasApi.LISTENER_CLASS).flattenToString()
+
+    @Test fun clientReceivesAndCancelsLargeNotification() {
+        awaitState { extras.state.value.ready }
+        assertEquals(ExtrasApi.API_VERSION, extras.state.value.apiVersion)
+        assertFalse(extras.performGlobalAction(999))
+        val notices = extras.notifications.notifications
+        try {
+            shell("cmd notification allow_listener $listener")
+            awaitState { extras.state.value.listenerConnected }
+            shell(R8IpcTest.pictureCommand("tosTest"))
+            awaitState { notices.value.any { it.tag == "tosTest" } }
+            val item = notices.value.first { it.tag == "tosTest" }
+            assertEquals("Test", item.notification.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString())
+            assertFalse(item.notification.extras.containsKey(android.app.Notification.EXTRA_PICTURE))
+            assertFalse(item.notification.extras.containsKey(android.app.Notification.EXTRA_PICTURE_ICON))
+            extras.notifications.cancel(item.key)
+            awaitState { notices.value.none { it.key == item.key } }
+        } finally {
+            shell("cmd notification disallow_listener $listener")
+        }
+        awaitState { !extras.state.value.listenerConnected && notices.value.isEmpty() }
+    }
+
+    @Test fun persistedGestureSettingsSurviveServiceDeath() {
+        val controller = (ctx.applicationContext as TosApplication).controller
+        val pkg = ExtrasApi.EXTRAS_PACKAGE
+        awaitState { extras.state.value.ready && controller.data.value != null }
+        val original = controller.data.value!!.settings
+        val width = if (original.swipeZoneLeft == 29) 31 else 29
+        val expected = "name=\"swipeZoneLeft\" value=\"$width\""
+        fun persisted() = shell("run-as $pkg cat shared_prefs/gestures.xml").contains(expected)
+        try {
+            controller.updateSettings { it.copy(swipeZoneLeft = width) }
+            awaitState { persisted() }
+            val pid = shell("pidof $pkg").toInt()
+            val started = android.os.SystemClock.elapsedRealtime()
+            // am kill skips processes held by BIND_AUTO_CREATE. Kill only this debug package's UID.
+            shell("run-as $pkg kill -9 $pid")
+            awaitState { extras.state.value.ready && shell("pidof $pkg").toIntOrNull()?.let { it != pid } == true }
+            val elapsed = android.os.SystemClock.elapsedRealtime() - started
+            assertTrue("reconnect took ${elapsed}ms", elapsed < 5_000)
+            assertTrue(persisted())
+        } finally {
+            controller.updateSettings { it.copy(swipeZoneLeft = original.swipeZoneLeft) }
+        }
+    }
+
     @Test fun sessionsFollowMetadataBufferingAndDestruction() {
-        val component = de.umstieg.launcher.data.NotificationCenter.component(ctx).flattenToString()
+        val component = listener
         val sessions = (ctx.applicationContext as TosApplication).controller.media.sessions
         val one = android.media.session.MediaSession(ctx, "TestOne")
         val two = android.media.session.MediaSession(ctx, "TestTwo")
+        val paused = java.util.concurrent.atomic.AtomicBoolean(false)
+        one.setCallback(object : android.media.session.MediaSession.Callback() {
+            override fun onPause() { paused.set(true) }
+        }, android.os.Handler(android.os.Looper.getMainLooper()))
         try {
             shell("cmd notification allow_listener $component")
             for ((i, session) in listOf(one, two).withIndex()) {
@@ -91,6 +145,8 @@ class DeviceTest {
             one.setPlaybackState(android.media.session.PlaybackState.Builder()
                 .setState(android.media.session.PlaybackState.STATE_PLAYING, 2000L, 1f).build())
             awaitState { sessions.value.any { it.title == "Test 0" && it.speed == 1f && it.updatedAt > 0 } }
+            sessions.value.first { it.title == "Test 0" }.playPause()
+            awaitState { paused.get() }
             one.release()
             awaitState { sessions.value.none { it.title == "Test 0" } && sessions.value.any { it.title == "Test 1" } }
         } finally {

@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Release-Signatur nur über Umgebungsvariablen (Upload-Schlüssel für Play App Signing).
+// Release-Signatur nur über Umgebungsvariablen (gemeinsamer Launcher-Schlüssel).
 // Ohne sie bleibt der Release-Build (APK/AAB) unsigniert.
 val releaseKeystore: String? = System.getenv("LAUNCHERTOS_KEYSTORE")?.takeIf { it.isNotBlank() }
 val releasePassword: String? = System.getenv("LAUNCHERTOS_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
@@ -17,8 +17,8 @@ android {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 37
-        versionCode = 140
-        versionName = "1.4.0"
+        versionCode = 150
+        versionName = "1.5.0"
     }
     signingConfigs {
         if (releaseKeystore != null && releasePassword != null) {
@@ -61,6 +61,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":extras-api"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

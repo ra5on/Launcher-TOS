@@ -4,27 +4,23 @@ package de.umstieg.launcher.core
 enum class SetupStep(val optional: Boolean) {
     WELCOME(false),
     DEFAULT_HOME(false),
-    NOTIFICATIONS(false),
     DND(true),
     WRITE_SETTINGS(true),
-    /** Optional: Bedienungshilfe für Wische ab der Statusleiste. */
-    EDGE_GESTURES(true),
     UPDATES(true),
     INSTALL_UNKNOWN(true),
+    EXTRAS(true),
     GESTURES(false),
 }
 
 /** Was die Einrichtung über den aktuellen Zustand weiß (vom Gerät gelesen). */
 data class SetupFacts(
     val isDefault: Boolean,
-    val listener: Boolean,
     val dnd: Boolean,
     val writeSettings: Boolean,
     val canInstall: Boolean,
     val updateChoiceMade: Boolean,
     val gesturesSeen: Boolean,
-    /** Bedienungshilfe „Systemweite Wischgesten“ eingeschaltet. */
-    val edgeService: Boolean = false,
+    val extras: Boolean = false,
 )
 
 /** Reine Logik der Einrichtung: was ist erledigt, was ist offen, welcher Schritt kommt. */
@@ -32,10 +28,9 @@ object SetupLogic {
     fun isDone(step: SetupStep, f: SetupFacts): Boolean = when (step) {
         SetupStep.WELCOME -> false
         SetupStep.DEFAULT_HOME -> f.isDefault
-        SetupStep.NOTIFICATIONS -> f.listener
         SetupStep.DND -> f.dnd
         SetupStep.WRITE_SETTINGS -> f.writeSettings
-        SetupStep.EDGE_GESTURES -> f.edgeService
+        SetupStep.EXTRAS -> f.extras
         SetupStep.UPDATES -> f.updateChoiceMade
         // Nur nötig, wenn automatische Updates gewünscht sind.
         SetupStep.INSTALL_UNKNOWN -> f.canInstall
@@ -58,10 +53,8 @@ object SetupLogic {
     const val SOURCE_DOWNLOADED_FILE = 4
 
     /**
-     * Gelten „Eingeschränkte Einstellungen“? Android 13+ sperrt Benachrichtigungszugriff und
-     * Bedienungshilfe für Apps aus einer Datei bzw. einem Download, bis der Nutzer es in der App-Info
-     * erlaubt. Deterministisch über die Paketquelle; [restrictedAllowed] ist der AppOps-Status, sofern
-     * lesbar (true = bereits freigegeben). adb- und Store-Installationen sind nicht betroffen.
+     * Konservative Abschätzung für den Hilfetext. Die tatsächliche Entscheidung trifft
+     * Android beim Erteilen des jeweiligen Zugriffs. Davon keine Funktionen abhängig machen.
      */
     fun isRestricted(sdk: Int, packageSource: Int?, installer: String?, restrictedAllowed: Boolean?): Boolean {
         if (sdk < 33 || restrictedAllowed == true) return false

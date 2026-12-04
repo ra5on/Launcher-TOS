@@ -1,0 +1,7 @@
+<resources>
+    <string name="settings_section_extras">Extras</string>
+    <string name="extras_activate">Enable Extras</string>
+    <string name="setup_extras_text">Install the optional Launcher TOS Extras app for system-wide swipes, a lock gesture, notifications, badges and media controls. You can enable it later in Settings.</string>
+    <string name="extras_migration_hint">Swipe strips, screen locking, notifications, badges and media controls now belong to Launcher TOS Extras. Your settings are saved. Grant the permissions you want to use again in the add-on.</string>
+    <string name="extras_summary">Optional app for swipe gestures, notifications and media controls</string>
+</resources>

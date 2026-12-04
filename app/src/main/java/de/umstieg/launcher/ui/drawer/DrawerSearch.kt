@@ -282,6 +282,7 @@ fun AzList(
     query: String? = null,
     launch: ((AppInfo, Rect) -> Unit)? = null,
     prefixCount: Int = 0,
+    onRailJump: () -> Unit = {},
     prefix: LazyListScope.() -> Unit,
 ) {
     val state = rememberLazyListState()
@@ -316,6 +317,6 @@ fun AzList(
             }
             item { Spacer(Modifier.height(80.dp)) }
         }
-        LetterRail(groups.keys.toList(), state, { headerIndex[it] })
+        LetterRail(groups.keys.toList(), state, { headerIndex[it] }, onJump = onRailJump)
     }
 }

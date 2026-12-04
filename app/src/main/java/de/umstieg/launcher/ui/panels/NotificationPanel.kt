@@ -69,8 +69,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.umstieg.launcher.R
 import de.umstieg.launcher.core.AppKey
@@ -78,7 +76,7 @@ import de.umstieg.launcher.core.LauncherData
 import de.umstieg.launcher.core.RelativeTime
 import de.umstieg.launcher.core.iconOptions
 import de.umstieg.launcher.data.AppInfo
-import de.umstieg.launcher.data.NotificationCenter
+import de.umstieg.launcher.data.NotificationGateway
 import de.umstieg.launcher.ui.home.HomeViewModel
 import de.umstieg.launcher.ui.home.Overlay
 import de.umstieg.launcher.ui.icons.AppIconImage
@@ -101,15 +99,16 @@ private var lastSeen = 0L
 @Composable
 fun NotificationPanel(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppInfo>, shape: SuperellipseShape) {
     val context = LocalContext.current
-    var granted by remember { mutableStateOf(NotificationCenter.isPermissionGranted(context)) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { granted = NotificationCenter.isPermissionGranted(context) }
-    val all by NotificationCenter.notifications.collectAsStateWithLifecycle()
+    val extras by vm.extras.state.collectAsStateWithLifecycle()
+    if (!extras.ready) return
+    val granted = extras.listenerEnabled && extras.listenerConnected
+    val all by vm.extras.notifications.notifications.collectAsStateWithLifecycle()
     val media by vm.media.sessions.collectAsStateWithLifecycle()
     DisposableEffect(Unit) { onDispose { lastSeen = System.currentTimeMillis() } }
-    val visible = remember(all) { NotificationCenter.visible(all) }
+    val visible = remember(all) { NotificationGateway.visible(all) }
     val expanded = remember { mutableStateMapOf<String, Boolean>() }
     val byPackage = remember(apps) { apps.values.groupBy { it.component.packageName } }
-    var options by remember { mutableStateOf<StatusBarNotification?>(null) }
+    var options by remember(granted) { mutableStateOf<StatusBarNotification?>(null) }
 
     // Nach App gestapelt (neueste zuerst); ohne Gruppierung jede Benachrichtigung einzeln.
     val groups: List<List<StatusBarNotification>> = remember(visible, d.settings.groupNotifications) {
@@ -131,7 +130,7 @@ fun NotificationPanel(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppI
             }
             Text(date, style = TextStyle(fontFamily = Inter, fontSize = 12.sp, color = Tos.Secondary), modifier = Modifier.weight(1f))
             if (granted && visible.isNotEmpty()) {
-                SmallPill(R.drawable.ic_lucide_list_x, stringResource(R.string.notifications_clear_all)) { NotificationCenter.cancelAll() }
+                SmallPill(R.drawable.ic_lucide_list_x, stringResource(R.string.notifications_clear_all)) { vm.extras.notifications.cancelAll() }
                 Spacer(Modifier.width(6.dp))
             }
             // Android-Leiste (wichtig, wenn eigene Panels die ganze Breite oben belegen).
@@ -146,10 +145,15 @@ fun NotificationPanel(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppI
             maxLines = 1,
             modifier = Modifier.padding(top = 4.dp, bottom = 10.dp).semantics { heading() },
         )
+        if (!granted && extras.listenerEnabled) {
+            Text(stringResource(R.string.extras_service_waiting), color = Tos.Content)
+            PillButton(stringResource(R.string.extras_reconnect), accent = true) { vm.extras.refresh() }
+            return@Column
+        }
         if (!granted) {
             ListenerExplanation(onAllow = { vm.requestListenerAccess(context) }, onSystem = {
                 vm.showOverlay(Overlay.NONE)
-                if (!vm.system.expandStatusBar(false)) vm.system.unavailable()
+                vm.openSystemNotifications()
             })
             return@Column
         }
@@ -194,7 +198,7 @@ fun NotificationPanel(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppI
                             Text(
                                 stringResource(R.string.notifications_clear_group),
                                 style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = Tos.Secondary),
-                                modifier = Modifier.clip(Tos.PillShape).clickable { NotificationCenter.cancel(group.filter { it.isClearable }.map { it.key }) }
+                                modifier = Modifier.clip(Tos.PillShape).clickable { vm.extras.notifications.cancel(group.filter { it.isClearable }.map { it.key }) }
                                     .padding(horizontal = 8.dp, vertical = 6.dp),
                             )
                         }
@@ -249,7 +253,7 @@ private fun NotificationOptions(vm: HomeViewModel, sbn: StatusBarNotification, o
         text = {
             Column {
                 listOf(
-                    R.string.notifications_snooze_1h to { NotificationCenter.snooze(sbn.key, 60 * 60_000L) },
+                    R.string.notifications_snooze_1h to { vm.extras.notifications.snooze(sbn.key, 60 * 60_000L) },
                     R.string.notifications_app_settings to {
                         vm.system.start(
                             context,
@@ -258,7 +262,7 @@ private fun NotificationOptions(vm: HomeViewModel, sbn: StatusBarNotification, o
                                 .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, sbn.notification.channelId),
                         )
                     },
-                    R.string.notifications_remove to { NotificationCenter.cancel(sbn.key) },
+                    R.string.notifications_remove to { vm.extras.notifications.cancel(sbn.key) },
                 ).forEach { (label, run) ->
                     Text(
                         stringResource(label),
@@ -378,7 +382,7 @@ private fun NotificationCard(
     var reply by remember(sbn.key) { mutableStateOf("") }
     val removeLabel = stringResource(R.string.notifications_remove)
     val optionsLabel = stringResource(R.string.notifications_options)
-    fun dismiss() = NotificationCenter.cancel(sbn.key)
+    fun dismiss() = vm.extras.notifications.cancel(sbn.key)
     val cardShape = RoundedCornerShape(18.dp)
 
     Box(Modifier.fillMaxWidth()) {
@@ -484,7 +488,7 @@ private fun NotificationCard(
                                 .clickable(role = Role.Button) {
                                     if (a.remoteInputs?.isNotEmpty() == true) {
                                         replyTo = a
-                                    } else if (NotificationCenter.runAction(context, a) && n.flags and Notification.FLAG_AUTO_CANCEL != 0) {
+                                    } else if (NotificationGateway.runAction(context, a) && n.flags and Notification.FLAG_AUTO_CANCEL != 0) {
                                         dismiss()
                                     }
                                 }
@@ -512,7 +516,7 @@ private fun NotificationCard(
                     )
                     Box(
                         Modifier.size(32.dp).clip(CircleShape).background(Tos.Accent).clickable(role = Role.Button, enabled = reply.isNotBlank()) {
-                            if (NotificationCenter.runAction(context, a, reply.trim())) {
+                            if (NotificationGateway.runAction(context, a, reply.trim())) {
                                 reply = ""
                                 replyTo = null
                             }

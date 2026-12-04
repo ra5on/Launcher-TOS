@@ -37,14 +37,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -59,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.umstieg.launcher.R
 import de.umstieg.launcher.core.AppKey
 import de.umstieg.launcher.core.Calculator
@@ -98,8 +106,9 @@ fun SearchOverlay(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppInfo>
         if (query.isBlank()) emptyList() else FuzzySearch.rank(list, { it.label }, query, s.searchFuzziness) { recentBoost[it.key] ?: 0 }
     }
     val calc = remember(query, s.searchCalculator) { if (s.searchCalculator) Calculator.evaluate(query) else null }
-    val settingTitles = SettingsIndex.entries.map { it to stringResource(it.title) }
-    val settingHits = remember(query, s.searchSettings) {
+    val extras by vm.extras.state.collectAsStateWithLifecycle()
+    val settingTitles = SettingsIndex.available(extras.ready).map { it to stringResource(it.title) }
+    val settingHits = remember(query, s.searchSettings, s.searchFuzziness, settingTitles) {
         if (!s.searchSettings || query.trim().length < 2) emptyList() else FuzzySearch.rank(settingTitles, { it.second }, query, s.searchFuzziness).distinctBy { it.item.second }.take(4)
     }
     // Weitere Quellen: Kurzbefehle einmal laden; Kontakte/Dateien je Eingabe im Hintergrund.
@@ -138,6 +147,20 @@ fun SearchOverlay(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppInfo>
         openUri(SearchExtras.webSearchUrl(s.searchEngine, query))
     }
     LaunchedEffect(Unit) { if (s.searchKeyboard) runCatching { focus.requestFocus() } }
+    val keyboard by rememberUpdatedState(LocalSoftwareKeyboardController.current)
+    val focusManager by rememberUpdatedState(LocalFocusManager.current)
+    val dismissKeyboard = remember {
+        { keyboard?.hide(); focusManager.clearFocus() }
+    }
+    // Bei Eingaben springt die Trefferliste nach oben. Dabei den Fokus behalten.
+    val hideKeyboardOnScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y != 0f) dismissKeyboard()
+                return Offset.Zero
+            }
+        }
+    }
     val searchHint = stringResource(R.string.drawer_search_hint)
 
     fun open(app: AppInfo) {
@@ -366,8 +389,8 @@ fun SearchOverlay(vm: HomeViewModel, d: LauncherData, apps: Map<AppKey, AppInfo>
             }
             item(key = "azHeader") { SectionHeader(stringResource(R.string.search_all_apps), stringResource(R.string.drawer_view_az)) }
         }
-        Box(Modifier.weight(1f)) {
-            AzList(vm, d, list, shape, Modifier.fillMaxSize(), query, { app, _ -> open(app) }, prefixCount, prefix)
+        Box(Modifier.weight(1f).nestedScroll(hideKeyboardOnScroll)) {
+            AzList(vm, d, list, shape, Modifier.fillMaxSize(), query, { app, _ -> open(app) }, prefixCount, dismissKeyboard, prefix)
         }
     }
 }

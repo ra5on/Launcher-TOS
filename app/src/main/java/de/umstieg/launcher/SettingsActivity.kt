@@ -58,7 +58,7 @@ class SettingsActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        vm.afterAppInfo(this)
+        vm.extras.refresh()
     }
 
     override fun onNewIntent(intent: Intent) {

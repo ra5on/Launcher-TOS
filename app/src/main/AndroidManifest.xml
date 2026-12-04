@@ -37,7 +37,11 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <!-- Sichtbar sind nur Apps mit Startbildschirm-Eintrag und Widget-Anbieter. -->
+    <permission android:name="de.umstieg.launcher.permission.BIND_EXTRAS" android:protectionLevel="signature" />
+    <uses-permission android:name="de.umstieg.launcher.permission.BIND_EXTRAS" />
+
     <queries>
+        <package android:name="de.umstieg.launcher.extras" />
         <intent>
             <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
         </intent>
@@ -120,34 +124,13 @@
             </intent-filter>
         </activity-alias>
 
+        <activity-alias android:name=".ExtrasGestureActivity" android:targetActivity=".MainActivity"
+            android:exported="true" android:permission="de.umstieg.launcher.permission.BIND_EXTRAS" />
+
         <!-- Ergebnis der Update-Installation (nur von Android an diese App). -->
         <receiver
             android:name=".data.InstallReceiver"
             android:exported="false" />
 
-        <!-- Optional: „Systemweite Wischgesten“. Nur schmale Streifen auf der Statusleiste, liest keine Inhalte. -->
-        <service
-            android:name=".data.EdgeGestureService"
-            android:exported="true"
-            android:label="@string/a11y_service_label"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/edge_gesture_service" />
-        </service>
-
-        <!-- Benachrichtigungszugriff (optional): Badges, eigene Benachrichtigungsliste, Mediensteuerung. -->
-        <service
-            android:name=".data.TosNotificationListener"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
     </application>
 </manifest>

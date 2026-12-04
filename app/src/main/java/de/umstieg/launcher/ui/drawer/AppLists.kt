@@ -156,7 +156,7 @@ fun AppRow(
 
 /** Buchstaben-Leiste rechts: Tippen oder Ziehen springt zum Buchstaben. */
 @Composable
-fun LetterRail(letters: List<Char>, listState: LazyListState, indexOf: (Char) -> Int?, modifier: Modifier = Modifier) {
+fun LetterRail(letters: List<Char>, listState: LazyListState, indexOf: (Char) -> Int?, modifier: Modifier = Modifier, onJump: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     var active by remember { mutableStateOf<Char?>(null) }
     var heightPx by remember { mutableStateOf(1) }
@@ -166,6 +166,7 @@ fun LetterRail(letters: List<Char>, listState: LazyListState, indexOf: (Char) ->
         val letter = letters[i]
         if (letter != active) {
             active = letter
+            onJump()
             indexOf(letter)?.let { scope.launch { listState.scrollToItem(it) } }
         }
     }
@@ -177,7 +178,7 @@ fun LetterRail(letters: List<Char>, listState: LazyListState, indexOf: (Char) ->
             .semantics { contentDescription = description }
             .pointerInput(letters) {
                 heightPx = size.height
-                detectTapGestures { jump(it.y) }
+                detectTapGestures { jump(it.y); active = null }
             }
             .pointerInput(letters) {
                 heightPx = size.height

@@ -1,0 +1,1 @@
+-keep class de.umstieg.launcher.extras.api.** { *; }

@@ -1,5 +1,6 @@
 package de.umstieg.launcher.core
 
+import de.umstieg.launcher.extras.api.ExtrasApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -14,16 +15,20 @@ data class AppVersion(val major: Int, val minor: Int, val patch: Int) : Comparab
         compareValuesBy(this, other, { it.major }, { it.minor }, { it.patch })
 
     companion object {
-        private val PATTERN = Regex("""^v?(\d+)\.(\d+)\.(\d+)$""")
+        private val PATTERN = Regex("""^v?(0|[1-9][0-9]*)\.([0-9])\.([0-9])$""")
 
         fun parse(text: String): AppVersion? {
             val m = PATTERN.matchEntire(text.trim()) ?: return null
             val (a, b, c) = m.destructured
-            val v = AppVersion(a.toInt(), b.toInt(), c.toInt())
-            // Der versionCode-Aufbau trägt nur einstellige Neben- und Patch-Nummern.
-            return v.takeIf { it.minor in 0..9 && it.patch in 0..9 }
+            val v = AppVersion(a.toIntOrNull() ?: return null, b.toInt(), c.toInt())
+            return v.takeIf { it.major * 100L + it.minor * 10 + it.patch in 1..Int.MAX_VALUE.toLong() }
         }
     }
+}
+
+enum class UpdateTarget(val packageName: String?, val assetPrefix: String) {
+    LAUNCHER(null, "LauncherTOS-"),
+    EXTRAS(ExtrasApi.EXTRAS_PACKAGE, "LauncherTOS-Extras-"),
 }
 
 /** Eine Version auf GitHub, soweit das Update sie braucht. */
@@ -33,11 +38,11 @@ data class ReleaseInfo(
     val apkUrl: String,
     val apkSize: Long,
     val sumsUrl: String,
+    val target: UpdateTarget = UpdateTarget.LAUNCHER,
 )
 
 /** Reine Logik des Selbst-Updates über GitHub (Versionsvergleich, Prüfsummen, Zertifikat). */
 object UpdateLogic {
-    const val ASSET_PREFIX = "LauncherTOS-"
     const val SUMS_NAME = "SHA256SUMS"
 
     /** SHA-256 des Signaturzertifikats der veröffentlichten Releases (Upload-Schlüssel). */
@@ -59,28 +64,45 @@ object UpdateLogic {
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** Liest die Antwort von „releases/latest“; null bei Entwurf, Vorabversion oder fehlenden Dateien. */
-    fun parseLatest(text: String): ReleaseInfo? {
-        val r = runCatching { json.decodeFromString(GhRelease.serializer(), text) }.getOrNull() ?: return null
-        if (r.draft || r.prerelease) return null
-        val version = AppVersion.parse(r.tag) ?: return null
-        val apk = r.assets.firstOrNull { it.name == apkName(version) } ?: return null
-        val sums = r.assets.firstOrNull { it.name == SUMS_NAME } ?: return null
-        return ReleaseInfo(version, plainNotes(r.body.orEmpty()), apk.url, apk.size, sums.url)
+    /** Eine Antwort, zwei unabhängig versionierte Pakete. Alte Releases enthalten nur den Launcher. */
+    fun parseReleases(text: String): Map<UpdateTarget, ReleaseInfo> {
+        val r = runCatching { json.decodeFromString(GhRelease.serializer(), text) }.getOrNull() ?: return emptyMap()
+        if (r.draft || r.prerelease) return emptyMap()
+        val version = AppVersion.parse(r.tag) ?: return emptyMap()
+        val launcher = r.assets.singleOrNull { it.name == apkName(version) } ?: return emptyMap()
+        val sums = r.assets.singleOrNull { it.name == SUMS_NAME } ?: return emptyMap()
+        val notes = plainNotes(r.body.orEmpty())
+        return buildMap {
+            put(UpdateTarget.LAUNCHER, ReleaseInfo(version, notes, launcher.url, launcher.size, sums.url))
+            val target = UpdateTarget.EXTRAS
+            val extras = r.assets.singleOrNull { it.name.startsWith(target.assetPrefix) && it.name.endsWith(".apk") }
+                ?: return@buildMap
+            val extraVersion = AppVersion.parse(extras.name.removePrefix(target.assetPrefix).removeSuffix(".apk"))
+                ?: return@buildMap
+            if (extras.name == apkName(target, extraVersion)) {
+                put(target, ReleaseInfo(extraVersion, notes, extras.url, extras.size, sums.url, target))
+            }
+        }
     }
 
-    fun apkName(v: AppVersion) = "$ASSET_PREFIX${v.name}.apk"
+    fun parseLatest(text: String): ReleaseInfo? = parseReleases(text)[UpdateTarget.LAUNCHER]
 
-    /** Neuer als die installierte Version? */
+    fun parseLatestExtras(text: String): ReleaseInfo? = parseReleases(text)[UpdateTarget.EXTRAS]
+
+    fun apkName(v: AppVersion) = apkName(UpdateTarget.LAUNCHER, v)
+
+    fun apkName(target: UpdateTarget, v: AppVersion) = "${target.assetPrefix}${v.name}.apk"
+
+    /** Auch bei inkonsistenter Versionsangabe niemals eine niedrigere oder gleiche Buildnummer anbieten. */
     fun isNewer(remote: AppVersion, installedName: String?, installedCode: Long): Boolean {
         val installed = installedName?.let { AppVersion.parse(it) }
-        return if (installed != null) remote > installed else remote.code > installedCode
+        return remote.code > installedCode && (installed == null || remote > installed)
     }
 
     /** Prüfsumme für [name] aus einer SHA256SUMS-Datei (`<hex>  <name>` bzw. `<hex> *<name>`). */
     fun sumFor(sums: String, name: String): String? = sums.lines()
         .map { it.trim().split(Regex("\\s+"), limit = 2) }
-        .firstOrNull { it.size == 2 && it[1].trimStart('*') == name }
+        .singleOrNull { it.size == 2 && it[1].removePrefix("*") == name }
         ?.get(0)?.lowercase()?.takeIf { it.length == 64 && it.all { c -> c in "0123456789abcdef" } }
 
     fun sha256Hex(bytes: ByteArray): String = hex(MessageDigest.getInstance("SHA-256").digest(bytes))

@@ -46,7 +46,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.umstieg.launcher.R
 import de.umstieg.launcher.core.playbackPosition
 import de.umstieg.launcher.data.MediaInfo
-import de.umstieg.launcher.data.NotificationCenter
 import de.umstieg.launcher.ui.home.HomeViewModel
 import de.umstieg.launcher.ui.theme.Inter
 import de.umstieg.launcher.ui.theme.Tos
@@ -78,22 +77,26 @@ internal fun MediaCards(items: List<MediaInfo>, large: Boolean, vm: HomeViewMode
 
 @Composable
 internal fun MediaCard(info: MediaInfo?, large: Boolean, vm: HomeViewModel, onNoAccess: () -> Unit) {
-    val context = LocalContext.current
-    var granted by remember { mutableStateOf(NotificationCenter.isPermissionGranted(context)) }
-    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-        granted = NotificationCenter.isPermissionGranted(context)
-    }
+    val extras by vm.extras.state.collectAsStateWithLifecycle()
+    if (!extras.ready) return
+    val granted = extras.listenerEnabled && extras.listenerConnected
     val shape = RoundedCornerShape(18.dp)
     if (!granted || info == null) {
         Row(
             Modifier.fillMaxWidth().height(44.dp).glass(shape, Tos.Glass, Tos.GlassLine)
-                .clickable(enabled = !granted, onClick = onNoAccess).padding(horizontal = 12.dp),
+                .clickable(enabled = !granted) {
+                    if (extras.listenerEnabled) vm.extras.refresh() else onNoAccess()
+                }.padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(painterResource(R.drawable.ic_lucide_music), null, tint = Tos.Secondary, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(10.dp))
             Text(
-                stringResource(if (!granted) R.string.qs_media_no_access else R.string.qs_media_none),
+                stringResource(when {
+                    !extras.listenerEnabled -> R.string.qs_media_no_access
+                    !extras.listenerConnected -> R.string.extras_reconnect
+                    else -> R.string.qs_media_none
+                }),
                 style = TextStyle(fontFamily = Inter, fontSize = 12.5.sp, color = Tos.Secondary),
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )

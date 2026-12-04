@@ -1,0 +1,33 @@
+<resources>
+    <string name="extras_installed">Version %1$s installiert</string>
+    <string name="extras_not_installed">Extras sind nicht installiert.</string>
+    <string name="extras_versions">%1$s · Version %2$s verfügbar</string>
+    <string name="extras_up_to_date">Extras sind aktuell.</string>
+    <string name="install_pending">Installation läuft. Bestätige sie, wenn Android danach fragt.</string>
+    <string name="release_unavailable">Das aktuelle GitHub-Release enthält keine passende Installationsdatei mit Prüfsumme.</string>
+    <string name="update_package_mismatch">Paketname oder Version der APK passen nicht. Die Datei wurde verworfen.</string>
+    <string name="install_blocked">Android hat die Installation blockiert. Bitte beachte die Systemmeldung.</string>
+    <string name="extras_purpose">Launcher TOS Extras ergänzt Wischgesten, Bildschirmsperre, Benachrichtigungen, Badges und Mediensteuerung. Die Zusatz-App hat keinen Internetzugriff. Der Launcher funktioniert auch ohne sie.</string>
+    <string name="extras_install_summary">Zusatz-App von GitHub laden, prüfen und installieren. Danach wählst du die Zugriffe einzeln aus.</string>
+    <string name="extras_untrusted">Die Signatur passt nicht zum Launcher. Die Verbindung ist gesperrt. Erteile dieser App keine Zugriffe.</string>
+    <string name="extras_incompatible">Diese Version der Extras ist nicht kompatibel. Prüfe, ob es Updates für den Launcher und die Extras gibt.</string>
+    <string name="extras_disconnected">Keine Verbindung zur Zusatz-App.</string>
+    <string name="extras_reconnect">Erneut verbinden</string>
+    <string name="extras_choose">Verbunden. Wähle unten die gewünschten Zugriffe.</string>
+    <string name="extras_operational">Extras sind verbunden.</string>
+    <string name="extras_service_waiting">Erlaubt. Android hat den Dienst noch nicht verbunden.</string>
+    <string name="extras_retry">Wiederholen</string>
+    <string name="extras_update">Extras aktualisieren</string>
+    <string name="extras_optional_access">Beide Zugriffe sind freiwillig. Du kannst jeden Schritt überspringen und später hierher zurückkehren.</string>
+    <string name="extras_edge_grant">Wischgesten erlauben</string>
+    <string name="extras_edge_manage">Bedienungshilfe verwalten</string>
+    <string name="extras_edge_description">Wähle Launcher TOS Extras unter Bedienungshilfen. Android warnt vor Vollzugriff. Der Dienst erkennt die Wischstreifen und kann den Bildschirm sperren. Er liest keine Fensterinhalte.</string>
+    <string name="extras_listener_grant">Benachrichtigungszugriff erlauben</string>
+    <string name="extras_listener_manage">Benachrichtigungszugriff verwalten</string>
+    <string name="extras_listener_description">Extras kann Benachrichtigungen einschließlich privater Nachrichten lesen und entfernen. Der Launcher erhält diese Daten und Mediensitzungen lokal für die Anzeige und Bedienung.</string>
+    <string name="extras_restricted_help">Meldet Android eine eingeschränkte Einstellung? Prüfe die App und ihre Herkunft. Nur wenn du ihr vertraust, kannst du in der App-Info unter ⋮ „Eingeschränkte Einstellungen zulassen“ wählen, sofern Android dies anbietet. Öffne danach den gewünschten Zugriff erneut.</string>
+    <string name="extras_app_info">App-Info für Launcher TOS Extras öffnen</string>
+    <string name="extras_install_help">Falls die Installation scheitert, lies die Meldung von Android. Play Protect oder die Entwicklerverifizierung können die Installation verhindern. Lass den Geräteschutz aktiv und melde eine Blockade dem Herausgeber. Du kannst den Launcher weiter nutzen.</string>
+    <string name="extras_remove">Extras entfernen</string>
+    <string name="extras_remove_summary">Android fragt vor der Deinstallation nach. Deine Einstellungen im Launcher bleiben erhalten.</string>
+</resources>

@@ -24,6 +24,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.umstieg.launcher.core.GestureClassifier
+import de.umstieg.launcher.extras.api.ExtrasApi
 import de.umstieg.launcher.core.WidgetEntry
 import de.umstieg.launcher.core.WidgetItem
 import de.umstieg.launcher.core.WidgetOps
@@ -135,7 +137,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        de.umstieg.launcher.data.NotificationCenter.reconnect(this)
+        vm.extras.refresh()
         isDefault.value = DefaultLauncher.isDefault(this)
         readWallpaperColor()
         // Wöchentliche Update-Prüfung (nur wenn eingeschaltet).
@@ -157,9 +159,11 @@ class MainActivity : ComponentActivity() {
         if (intent?.action == "android.app.action.AUTOMATIC_ZEN_RULE") {
             vm.showOverlay(de.umstieg.launcher.ui.home.Overlay.QUICK_SETTINGS)
         }
-        val name = intent?.getStringExtra(EXTRA_GESTURE_ACTION) ?: return
-        intent.removeExtra(EXTRA_GESTURE_ACTION)
-        runCatching { de.umstieg.launcher.core.GestureAction.valueOf(name) }.getOrNull()?.let { vm.requestAction(it) }
+        // Der direkte HOME-Einstieg ist öffentlich. Nur der Alias verlangt die Signatur-Permission.
+        if (intent?.component?.className != ExtrasApi.GESTURE_ACTIVITY) return
+        val name = runCatching { intent.getStringExtra(ExtrasApi.EXTRA_GESTURE_ACTION) }.getOrNull() ?: return
+        intent.removeExtra(ExtrasApi.EXTRA_GESTURE_ACTION)
+        GestureClassifier.externalAction(name)?.let(vm::requestAction)
     }
 
     /** Hauptfarbe des Hintergrunds (für „Akzent aus Hintergrund“). */
@@ -265,7 +269,6 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        const val EXTRA_GESTURE_ACTION = "de.umstieg.launcher.GESTURE_ACTION"
         private const val REQUEST_CONFIGURE = 0x7A
     }
 }

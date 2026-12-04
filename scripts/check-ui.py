@@ -16,17 +16,24 @@ for path in ui.rglob("*.kt"):
 
 def resources(folder):
     result = {}
-    for item in xml.parse(base / "res" / folder / "strings.xml").getroot():
-        if item.get("translatable") == "false":
-            continue
-        for part in list(item) if item.tag == "plurals" else [item]:
-            key = (item.attrib["name"], part.get("quantity", ""))
-            result[key] = sorted(re.findall(r"%(?:\d+\$)?[sd%]", "".join(part.itertext())))
+    for path in sorted(folder.glob("*.xml")):
+        for item in xml.parse(path).getroot():
+            if item.tag not in {"string", "plurals", "string-array"} or item.get("translatable") == "false":
+                continue
+            parts = list(item) if item.tag in {"plurals", "string-array"} else [item]
+            for index, part in enumerate(parts):
+                key = (item.attrib["name"], part.get("quantity", str(index)))
+                if key in result:
+                    raise SystemExit(f"{path}: duplicate translation: {key}")
+                result[key] = sorted(re.findall(r"%(?:\d+\$)?[sd%]", "".join(part.itertext())))
     return result
 
 
-de, en = resources("values"), resources("values-en")
-errors = sorted(key for key in de.keys() | en.keys() if de.get(key) != en.get(key))
-if errors:
-    raise SystemExit(f"Missing strings or mismatched format arguments: {errors}")
-print(f"Checked {len(de)} translations and UI color literals.")
+for module in ("app", "extras"):
+    res = Path(__file__).resolve().parents[1] / module / "src/main/res"
+    de, en = resources(res / "values"), resources(res / "values-en")
+    errors = sorted(key for key in de.keys() | en.keys() if de.get(key) != en.get(key))
+    if errors:
+        raise SystemExit(f"{module}: missing strings or mismatched format arguments: {errors}")
+    print(f"Checked {len(de)} translations in {module}.")
+print("Checked UI color literals.")

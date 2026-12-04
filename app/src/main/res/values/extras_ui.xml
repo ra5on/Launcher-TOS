@@ -1,0 +1,7 @@
+<resources>
+    <string name="settings_section_extras">Extras</string>
+    <string name="extras_activate">Extras aktivieren</string>
+    <string name="setup_extras_text">Mit der optionalen Zusatz-App Launcher TOS Extras erhältst du systemweite Wischgesten, eine Sperrgeste, Benachrichtigungen, Zahlen an Apps und Mediensteuerung. Du kannst die Extras jederzeit in den Einstellungen aktivieren.</string>
+    <string name="extras_migration_hint">Wischstreifen, Sperrgeste, Benachrichtigungen, Zahlen und Mediensteuerung gehören jetzt zu Launcher TOS Extras. Deine Einstellungen bleiben erhalten. Du musst der Zusatz-App die gewünschten Zugriffe neu erlauben.</string>
+    <string name="extras_summary">Optionale Zusatz-App für Wischgesten, Benachrichtigungen und Medien</string>
+</resources>

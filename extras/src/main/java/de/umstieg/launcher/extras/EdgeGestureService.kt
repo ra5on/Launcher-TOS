@@ -1,8 +1,9 @@
-package de.umstieg.launcher.data
+package de.umstieg.launcher.extras
 
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
-import android.content.Context
+import android.content.ComponentName
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
@@ -14,21 +15,7 @@ import android.view.ViewConfiguration
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
-import de.umstieg.launcher.MainActivity
-import de.umstieg.launcher.TosApplication
-import de.umstieg.launcher.core.Gesture
-import de.umstieg.launcher.core.GestureAction
-import de.umstieg.launcher.core.GestureClassifier
-import de.umstieg.launcher.core.LauncherSettings
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
-import java.lang.ref.WeakReference
+import de.umstieg.launcher.extras.api.ExtrasApi.*
 import kotlin.math.abs
 
 /**
@@ -41,22 +28,28 @@ import kotlin.math.abs
  * Tipp-Funktion hat). Ist die Statusleiste ausgeblendet (Vollbild-Apps), werden die Streifen durchlässig.
  */
 class EdgeGestureService : AccessibilityService() {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val strips = mutableListOf<View>()
     private var foregroundPackage: String? = null
-    private var settings: LauncherSettings? = null
+    private var settings: GestureConfig? = null
     private var statusBarVisible = true
     private var insetsReliable = false
 
     override fun onServiceConnected() {
-        instance = WeakReference(this)
-        val controller = (application as TosApplication).controller
-        scope.launch {
-            controller.data.filterNotNull().map { it.settings }.distinctUntilChanged().collect {
-                settings = it
-                rebuild()
-            }
-        }
+        current = this
+        reloadConfig()
+        ExtrasService.current?.statusChanged()
+    }
+
+    internal fun reloadConfig() {
+        val newConfig = GestureConfig.load(this)
+        if (settings == newConfig) return
+        settings = newConfig
+        rebuild()
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        rebuild()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -82,8 +75,8 @@ class EdgeGestureService : AccessibilityService() {
 
     override fun onDestroy() {
         removeStrips()
-        scope.cancel()
-        instance = null
+        current = null
+        ExtrasService.current?.statusChanged()
         super.onDestroy()
     }
 
@@ -186,7 +179,7 @@ class EdgeGestureService : AccessibilityService() {
     /** Berührbar nur, wenn erlaubt (überall bzw. Homescreen im Vordergrund) und die Statusleiste sichtbar ist. */
     private fun updateTouchable() {
         val s = settings ?: return
-        val home = foregroundPackage == null || foregroundPackage == packageName
+        val home = foregroundPackage == LAUNCHER_PACKAGE
         val active = statusBarVisible && (s.systemGesturesEverywhere || home)
         strips.forEach { v ->
             val lp = v.layoutParams as? WindowManager.LayoutParams ?: return@forEach
@@ -199,60 +192,33 @@ class EdgeGestureService : AccessibilityService() {
     }
 
     /** Zone nach der Startposition (für „Ganze Breite“), wie auf der Gesten-Seite eingestellt. */
-    private fun zoneAt(rawX: Float): Gesture {
-        val s = settings ?: return Gesture.EDGE
-        if (!s.edgeSplit) return Gesture.EDGE
-        val f = rawX / resources.displayMetrics.widthPixels
-        return when {
-            f <= s.swipeZoneLeft / 100f -> Gesture.EDGE_LEFT
-            f >= 1f - s.swipeZoneRight / 100f -> Gesture.EDGE_RIGHT
-            else -> Gesture.EDGE_CENTER
-        }
-    }
+    private fun zoneAt(rawX: Float): Gesture =
+        settings?.zoneAt(rawX / resources.displayMetrics.widthPixels) ?: Gesture.EDGE
 
     private fun trigger(gesture: Gesture) {
-        val s = settings ?: return
-        val action = GestureClassifier.binding(s, gesture).action
+        val action = settings?.action(gesture) ?: return
         when (action) {
-            GestureAction.SYSTEM_NOTIFICATIONS -> performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
-            GestureAction.SYSTEM_QUICK_SETTINGS -> performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
-            GestureAction.LOCK_SCREEN -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
-            GestureAction.NOTHING -> Unit
-            else -> startActivity(
-                Intent(this, MainActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                    .putExtra(MainActivity.EXTRA_GESTURE_ACTION, action.name),
-            )
+            "SYSTEM_NOTIFICATIONS" -> performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
+            "SYSTEM_QUICK_SETTINGS" -> performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)
+            "LOCK_SCREEN" -> if (Build.VERSION.SDK_INT >= 28) performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+            "NOTHING" -> Unit
+            else -> {
+                // A callback to a stopped Activity would update the screen behind the current app.
+                if (foregroundPackage == LAUNCHER_PACKAGE && ExtrasService.current?.gesture(action) == true) return
+                if (packageManager.checkSignatures(packageName, LAUNCHER_PACKAGE) != PackageManager.SIGNATURE_MATCH) return
+                runCatching {
+                    startActivity(
+                        Intent().setComponent(ComponentName(LAUNCHER_PACKAGE, GESTURE_ACTIVITY))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                            .putExtra(EXTRA_GESTURE_ACTION, action),
+                    )
+                }
+            }
         }
     }
 
     companion object {
-        @Volatile
-        private var instance: WeakReference<EdgeGestureService>? = null
-
-        /** Läuft der Dienst gerade (vom Nutzer in den Bedienungshilfen eingeschaltet)? */
-        val running: Boolean get() = instance?.get() != null
-
-        /** Android-Benachrichtigungen bzw. -Schnelleinstellungen über den Dienst öffnen (sauberer Weg). */
-        fun openSystemPanel(quickSettings: Boolean): Boolean {
-            val s = instance?.get() ?: return false
-            return s.performGlobalAction(if (quickSettings) GLOBAL_ACTION_QUICK_SETTINGS else GLOBAL_ACTION_NOTIFICATIONS)
-        }
-
-        /** Bildschirm sperren (nur mit Dienst, ab Android 9). */
-        fun lockScreen(): Boolean {
-            val s = instance?.get() ?: return false
-            return Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && s.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
-        }
-
-        /** Ist der Dienst in den Systemeinstellungen eingeschaltet? */
-        fun isEnabled(context: Context): Boolean {
-            val list = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-            val me = "${context.packageName}/${EdgeGestureService::class.java.name}"
-            val short = "${context.packageName}/.data.EdgeGestureService"
-            return list.split(':').any { it.equals(me, true) || it.equals(short, true) }
-        }
-
-        fun settingsIntent(): Intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+        @Volatile internal var current: EdgeGestureService? = null
+            private set
     }
 }

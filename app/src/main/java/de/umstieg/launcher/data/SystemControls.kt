@@ -25,6 +25,7 @@ import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
 import androidx.core.net.toUri
+import de.umstieg.launcher.extras.api.ExtrasApi
 import de.umstieg.launcher.core.QsTile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -207,7 +208,15 @@ class SystemControls(context: Context) {
 
     fun policyAccessIntent(): Intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
 
-    fun listenerSettingsIntent(): Intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+    fun listenerSettingsIntent(): Intent {
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val component = android.content.ComponentName(ExtrasApi.EXTRAS_PACKAGE, ExtrasApi.LISTENER_CLASS)
+            val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component.flattenToString())
+            if (detail.resolveActivity(ctx.packageManager) != null) return detail
+        }
+        return Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+    }
 
     /** Startet einen Intent sicher; false, wenn es keine passende App gibt. */
     fun start(context: Context, intent: Intent): Boolean = runCatching {

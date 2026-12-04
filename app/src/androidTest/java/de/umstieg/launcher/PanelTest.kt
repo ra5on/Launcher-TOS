@@ -13,7 +13,8 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -49,8 +50,9 @@ class PanelTest {
                     QuickSettingsPanel(vm, QsLayout.DEFAULT)
                 }
             }
-            val control = compose.onNodeWithContentDescription(app.getString(R.string.qs_volume))
             val property = androidx.compose.ui.semantics.SemanticsProperties.ProgressBarRangeInfo
+            val control = compose.onNode(hasContentDescription(app.getString(R.string.qs_volume)) and
+                SemanticsMatcher.keyIsDefined(property))
             val max = audio.getStreamMaxVolume(stream).toFloat()
             assertEquals(before / max, control.fetchSemanticsNode().config[property].current, 0.001f)
             audio.setStreamVolume(stream, target, 0)
@@ -75,6 +77,8 @@ class PanelTest {
                 }
             }
         }
+        // The notifications UI is hidden until the authenticated Extras connection is ready.
+        compose.waitUntil(5000L) { vm.extras.state.value.ready }
         val both = listOf(true, false)
         for (quick in both) for (dark in both) for (bright in both) {
             val samples = listOf(0, 50, 100).map { tint ->

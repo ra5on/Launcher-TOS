@@ -81,7 +81,6 @@ import de.umstieg.launcher.core.Slot
 import de.umstieg.launcher.core.WidgetItem
 import de.umstieg.launcher.core.effective
 import de.umstieg.launcher.data.AppInfo
-import de.umstieg.launcher.data.EdgeGestureService
 import de.umstieg.launcher.data.UpdateState
 import de.umstieg.launcher.ui.components.tosHaptic
 import de.umstieg.launcher.ui.drawer.CategoryPanel
@@ -145,7 +144,10 @@ class PageMap(widgetSide: PageSide, drawerSide: PageSide, val homePages: Int) {
 fun HomeScreen(vm: HomeViewModel, isDefault: Boolean, actions: HomeActions) {
     val data by vm.data.collectAsStateWithLifecycle()
     val d = data ?: return
-    val s = d.settings.effective()
+    val extras by vm.extras.state.collectAsStateWithLifecycle()
+    val s = remember(d.settings, extras.ready, extras.a11yConnected) {
+        GestureClassifier.visibleSettings(d.settings.effective(), extras.ready, extras.a11yConnected && android.os.Build.VERSION.SDK_INT >= 28)
+    }
     val dark = isDark(s.theme)
     TosTheme(dark = dark, style = styleFor(s, actions.wallpaperColor, actions.systemReduceMotion, actions.lightWallpaper, dark)) {
         HomeContent(vm, d.copy(settings = s), isDefault, actions)
@@ -164,6 +166,13 @@ private fun HomeContent(vm: HomeViewModel, d: LauncherData, isDefault: Boolean, 
     val scope = rememberCoroutineScope()
     val apps by vm.apps.collectAsStateWithLifecycle()
     val badges by vm.badges.collectAsStateWithLifecycle()
+    val extras by vm.extras.state.collectAsStateWithLifecycle()
+    LaunchedEffect(extras.ready) {
+        if (!extras.ready) {
+            if (vm.overlay.value == Overlay.NOTIFICATIONS) vm.showOverlay(Overlay.NONE)
+            if (vm.peek.value?.first == Overlay.NOTIFICATIONS) vm.setPeek(null)
+        }
+    }
     val editMode by vm.editMode.collectAsStateWithLifecycle()
     val openFolderId by vm.openFolder.collectAsStateWithLifecycle()
     val addSheet by vm.addSheet.collectAsStateWithLifecycle()
@@ -271,19 +280,19 @@ private fun HomeContent(vm: HomeViewModel, d: LauncherData, isDefault: Boolean, 
     DisposableEffect(Unit) { onDispose { vm.animatedLaunch = null } }
 
     fun perform(action: GestureAction, binding: GestureBinding?) {
-        when (action) {
-            GestureAction.LOCK_SCREEN -> EdgeGestureService.lockScreen()
-            // Eigene Liste auch ohne Zugriff: das Panel erklärt dann, wie man ihn erteilt (kein stiller Wechsel).
-            GestureAction.NOTIFICATIONS -> if (s.ownNotificationList || !vm.system.expandStatusBar(false)) vm.showOverlay(Overlay.NOTIFICATIONS)
-            GestureAction.QUICK_SETTINGS -> vm.showOverlay(Overlay.QUICK_SETTINGS)
-            GestureAction.SYSTEM_NOTIFICATIONS, GestureAction.SYSTEM_QUICK_SETTINGS -> {
-                // Kein Bedienungshilfe-Dienst: klappt das Aufklappen nicht, nur ein Hinweis.
-                if (!vm.system.expandStatusBar(action == GestureAction.SYSTEM_QUICK_SETTINGS)) {
-                    Toast.makeText(context, R.string.system_panel_unavailable, Toast.LENGTH_LONG).show()
+        val state = vm.extras.state.value
+        when (GestureClassifier.availableAction(action, state.ready, state.a11yConnected)) {
+            GestureAction.LOCK_SCREEN -> {
+                if (android.os.Build.VERSION.SDK_INT >= 28) {
+                    vm.extras.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
                 }
             }
+            GestureAction.NOTIFICATIONS -> if (current.settings.ownNotificationList) vm.showOverlay(Overlay.NOTIFICATIONS) else vm.openSystemNotifications()
+            GestureAction.QUICK_SETTINGS -> vm.showOverlay(Overlay.QUICK_SETTINGS)
+            GestureAction.SYSTEM_NOTIFICATIONS, GestureAction.SYSTEM_QUICK_SETTINGS ->
+                vm.openSystemNotifications(action == GestureAction.SYSTEM_QUICK_SETTINGS)
             GestureAction.SEARCH -> vm.showOverlay(Overlay.SEARCH)
-            GestureAction.APP_DRAWER -> if (s.drawerEnabled) vm.goToDrawer() else vm.showOverlay(Overlay.SEARCH)
+            GestureAction.APP_DRAWER -> if (current.settings.drawerEnabled) vm.goToDrawer() else vm.showOverlay(Overlay.SEARCH)
             GestureAction.OPEN_APP -> binding?.app?.let { apps[it] }?.let { launch(it, Rect.Zero) }
             GestureAction.ASSISTANT -> if (!vm.system.openAssistant(context)) {
                 Toast.makeText(context, R.string.assistant_missing, Toast.LENGTH_SHORT).show()
@@ -292,18 +301,19 @@ private fun HomeContent(vm: HomeViewModel, d: LauncherData, isDefault: Boolean, 
         }
     }
     // Wisch auf der Statusleiste (Bedienungshilfe): Aktion mit der Belegung der Zone ausführen.
-    LaunchedEffect(Unit) {
+    val performCurrent by rememberUpdatedState(::perform)
+    LaunchedEffect(vm) {
         vm.externalActions.collect { a ->
-            val edge = listOf(Gesture.EDGE_LEFT, Gesture.EDGE_RIGHT, Gesture.EDGE)
+            val edge = listOf(Gesture.EDGE_LEFT, Gesture.EDGE_CENTER, Gesture.EDGE_RIGHT, Gesture.EDGE)
                 .map { GestureClassifier.binding(current.settings, it) }.firstOrNull { it.action == a }
-            perform(a, edge)
+            performCurrent(a, edge)
             vm.actionHandled()
         }
     }
 
     fun gesture(g: Gesture) {
-        val b = GestureClassifier.binding(s, g)
-        if (b.action != GestureAction.NOTHING) view.tosHaptic(s)
+        val b = GestureClassifier.binding(current.settings, g)
+        if (b.action != GestureAction.NOTHING) view.tosHaptic(current.settings)
         perform(b.action, b)
     }
 
@@ -311,7 +321,7 @@ private fun HomeContent(vm: HomeViewModel, d: LauncherData, isDefault: Boolean, 
 
     /** Panel zur Gestenaktion, das beim Wischen dem Finger folgt (sonst null: Aktion beim Schwellwert). */
     fun overlayFor(action: GestureAction): Overlay? = when (action) {
-        GestureAction.NOTIFICATIONS -> if (current.settings.ownNotificationList) Overlay.NOTIFICATIONS else null
+        GestureAction.NOTIFICATIONS -> if (vm.extras.state.value.ready && current.settings.ownNotificationList) Overlay.NOTIFICATIONS else null
         GestureAction.QUICK_SETTINGS -> Overlay.QUICK_SETTINGS
         GestureAction.SEARCH -> Overlay.SEARCH
         else -> null
@@ -602,12 +612,18 @@ private fun HomeContent(vm: HomeViewModel, d: LauncherData, isDefault: Boolean, 
         val setupVisible = !d.onboardingDone || setupRequested
         var factsTick by remember { mutableStateOf(0) }
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { factsTick++ }
-        val openSteps = remember(factsTick, d, isDefault) {
-            SetupLogic.open(setupFacts(vm, d, isDefault, context), d.setupDeclined)
+        val openSteps = remember(factsTick, d, isDefault, extras.trusted) {
+            SetupLogic.open(setupFacts(vm, d, isDefault, extras.trusted), d.setupDeclined)
         }
         val update = (updateState as? UpdateState.Available)?.release
         if (!setupVisible && !editMode && overlay == Overlay.NONE && peek == null && openFolderId == null && map.homeIndex(pagerState.currentPage) != null) {
-            if (!d.setupCardDismissed && openSteps.isNotEmpty()) {
+            if (d.extrasMigrationHint) {
+                val dismiss = { vm.controller.updateData { it.copy(extrasMigrationHint = false) } }
+                ExtrasMigrationCard(onOpen = {
+                    dismiss()
+                    actions.openSettings("EXTRAS")
+                }, onDismiss = dismiss, modifier = Modifier.align(Alignment.TopCenter))
+            } else if (!d.setupCardDismissed && openSteps.isNotEmpty()) {
                 SetupCard(openSteps.size, onOpen = { vm.showSetup(true) }, onDismiss = {
                     vm.controller.updateData { it.copy(setupCardDismissed = true, setupDeclined = it.setupDeclined + openSteps) }
                 }, modifier = Modifier.align(Alignment.TopCenter))

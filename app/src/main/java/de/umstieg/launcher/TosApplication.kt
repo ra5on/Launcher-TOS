@@ -2,6 +2,7 @@ package de.umstieg.launcher
 
 import android.app.Application
 import de.umstieg.launcher.data.AppRepository
+import de.umstieg.launcher.data.ExtrasClient
 import de.umstieg.launcher.data.IconLoader
 import de.umstieg.launcher.data.LauncherController
 import de.umstieg.launcher.data.LauncherStore
@@ -17,9 +18,12 @@ import kotlinx.coroutines.SupervisorJob
 /** Hält die prozessweiten Einzelobjekte (Speicher, App-Liste, Icon-Cache). */
 class TosApplication : Application() {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    internal val updater by lazy { Updater(this, appScope) }
 
     val controller: LauncherController by lazy {
+        val extras = ExtrasClient(this).also { it.start() }
         LauncherController(
+            extras = extras,
             context = this,
             scope = appScope,
             store = LauncherStore(this, CoroutineScope(SupervisorJob() + Dispatchers.IO)),
@@ -28,7 +32,7 @@ class TosApplication : Application() {
             media = MediaCenter(this, appScope),
             system = SystemControls(this),
             widgets = WidgetHostHolder(this),
-            updater = Updater(this, appScope).also { Updater.instance = it },
+            updater = updater,
             permissions = PermissionHelp(this),
         ).also { it.start() }
     }

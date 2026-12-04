@@ -353,6 +353,7 @@ data class LauncherData(
     val onboardingDone: Boolean = false,
     // ---------- 1.1 ----------
     /** Schritte der Einrichtung, die bewusst abgelehnt wurden. */
+    @Serializable(with = SetupDeclinedSerializer::class)
     val setupDeclined: Set<SetupStep> = emptySet(),
     /** Karte „Einrichtung fortsetzen“ weggewischt. */
     val setupCardDismissed: Boolean = false,
@@ -363,6 +364,8 @@ data class LauncherData(
     val lastUpdateCheck: Long = 0,
     /** Version, deren Update-Hinweis weggewischt wurde. */
     val updateDismissed: String? = null,
+    val lastSeenVersionCode: Int = 0,
+    val extrasMigrationHint: Boolean = false,
 ) {
     companion object {
         const val CURRENT_VERSION = 1

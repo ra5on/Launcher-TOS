@@ -4,16 +4,17 @@ import android.app.ActivityOptions
 import android.app.Application
 import android.graphics.Rect
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import de.umstieg.launcher.TosApplication
 import de.umstieg.launcher.core.AppCategory
 import de.umstieg.launcher.core.AppKey
 import de.umstieg.launcher.core.DropTarget
 import de.umstieg.launcher.core.GestureAction
-import de.umstieg.launcher.core.SetupStep
+import de.umstieg.launcher.core.GestureClassifier
 import de.umstieg.launcher.core.Slot
 import de.umstieg.launcher.data.AppInfo
-import de.umstieg.launcher.data.EdgeGestureService
-import de.umstieg.launcher.data.PermissionHelp
+import de.umstieg.launcher.SettingsActivity
 import de.umstieg.launcher.data.SearchSources
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
@@ -44,6 +45,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val icons = controller.icons
     val badges = controller.badgeCounts
     val media = controller.media
+    val extras = controller.extras
     val system = controller.system
     val widgets = controller.widgets
 
@@ -87,26 +89,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val _setupRequested = MutableStateFlow(false)
     val setupRequested: StateFlow<Boolean> = _setupRequested.asStateFlow()
 
-    /**
-     * „Benachrichtigungszugriff erlauben“ aus Panels: bei „Eingeschränkten Einstellungen“ erst der
-     * Einrichtungsschritt mit Hilfe (App-Info, dann Zugriff), sonst direkt die Systemseite.
-     */
     fun requestListenerAccess(context: android.content.Context) {
-        val help = controller.permissions
-        help.markAttempt(PermissionHelp.Kind.LISTENER)
-        if (help.restricted()) {
-            showOverlay(Overlay.NONE)
-            controller.setupOnly = SetupStep.NOTIFICATIONS
-            controller.setupIndex = SetupStep.NOTIFICATIONS.ordinal
-            _setupRequested.value = true
-        } else {
-            system.start(context, system.listenerSettingsIntent())
-        }
+        system.start(context, android.content.Intent(context, SettingsActivity::class.java)
+            .putExtra(SettingsActivity.EXTRA_SECTION, "EXTRAS"))
     }
 
-    /** Android-Benachrichtigungsleiste öffnen: über die Bedienungshilfe (sauber), sonst über den Statusleisten-Dienst. */
     fun openSystemNotifications(quickSettings: Boolean = false) {
-        if (!EdgeGestureService.openSystemPanel(quickSettings) && !system.expandStatusBar(quickSettings)) system.unavailable()
+        if (!extras.openSystemPanel(quickSettings) && !system.expandStatusBar(quickSettings)) {
+            system.unavailable(de.umstieg.launcher.R.string.system_panel_unavailable)
+        }
     }
 
     /** Aktion von außen (Bedienungshilfe), ausgeführt vom Homescreen. */
@@ -114,15 +105,18 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val _actions = MutableSharedFlow<GestureAction>(replay = 1, extraBufferCapacity = 4)
     val externalActions: SharedFlow<GestureAction> = _actions
 
+    init {
+        viewModelScope.launch { extras.gestures.collect(::requestAction) }
+    }
+
     fun requestAction(action: GestureAction) {
-        _actions.tryEmit(action)
+        GestureClassifier.externalAction(action.name)?.let { _actions.tryEmit(it) }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     fun actionHandled() = _actions.resetReplayCache()
 
     fun showSetup(show: Boolean) {
-        if (show) controller.setupOnly = null
         if (show) controller.setupIndex = 0
         _setupRequested.value = show
     }
@@ -142,6 +136,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val peek: StateFlow<Pair<Overlay, Float>?> = _peek.asStateFlow()
 
     fun setPeek(o: Overlay?, progress: Float = 0f) {
+        if (o == Overlay.NOTIFICATIONS && !extras.state.value.ready) return
         _peek.value = o?.let { it to progress.coerceIn(0f, 1f) }
     }
 
@@ -177,6 +172,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun showOverlay(o: Overlay) {
+        if (o == Overlay.NOTIFICATIONS && !extras.state.value.ready) return
         _openFolder.value = null
         _overlay.value = o
     }

@@ -15,13 +15,22 @@ import androidx.core.net.toUri
 import de.umstieg.launcher.BuildConfig
 import de.umstieg.launcher.core.ReleaseInfo
 import de.umstieg.launcher.core.UpdateLogic
+import de.umstieg.launcher.core.UpdateTarget
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -41,7 +50,9 @@ sealed interface UpdateState {
     data class NeedsPermission(val release: ReleaseInfo) : UpdateState
     data class Failed(val reason: Reason, val detail: String? = null, val release: ReleaseInfo? = null) : UpdateState
 
-    enum class Reason { NETWORK, CHECKSUM, SIGNATURE, PACKAGE, INSTALL }
+    enum class Reason { NETWORK, UNAVAILABLE, CHECKSUM, SIGNATURE, PACKAGE, INSTALL, BLOCKED }
+
+    val installing: Boolean get() = this is Downloading || this is Verifying || this is Installing
 }
 
 /**
@@ -52,11 +63,28 @@ sealed interface UpdateState {
  */
 class Updater(context: Context, private val scope: CoroutineScope) {
     private val ctx = context.applicationContext
-    private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
-    val state: StateFlow<UpdateState> = _state.asStateFlow()
+    private val _states = MutableStateFlow<Map<UpdateTarget, UpdateState>>(UpdateTarget.entries.associateWith { UpdateState.Idle })
+    val states = _states.asStateFlow()
+    val state: StateFlow<UpdateState> = states.map { it.getValue(UpdateTarget.LAUNCHER) }
+        .stateIn(scope, SharingStarted.Eagerly, UpdateState.Idle)
 
-    val installedName: String = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull().orEmpty()
-    private val installedCode: Long = runCatching { PackageInfoCompat.getLongVersionCode(ctx.packageManager.getPackageInfo(ctx.packageName, 0)) }.getOrDefault(0L)
+    private val checkLock = Mutex()
+    private val _confirmations = MutableStateFlow<Map<UpdateTarget, Intent>>(emptyMap())
+    internal val confirmations = _confirmations.asStateFlow()
+
+    val installedName: String = BuildConfig.VERSION_NAME
+
+    private fun packageName(target: UpdateTarget) = target.packageName ?: ctx.packageName
+
+    private fun installed(target: UpdateTarget): PackageInfo? = try {
+        ctx.packageManager.getPackageInfo(packageName(target), 0)
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    private fun set(target: UpdateTarget, value: UpdateState) {
+        _states.update { it + (target to value) }
+    }
 
     /** In Debug-Builds lässt sich die Adresse für Tests überschreiben (Datei files/update-url.txt). */
     private fun apiUrl(): String {
@@ -71,34 +99,63 @@ class Updater(context: Context, private val scope: CoroutineScope) {
     fun allowInstallIntent(): Intent =
         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${ctx.packageName}".toUri())
 
-    /** Sucht nach einer neuen Version; liefert sie (oder null) und setzt den Zustand. */
-    suspend fun check(): ReleaseInfo? {
-        _state.value = UpdateState.Checking
-        return runCatching { withContext(Dispatchers.IO) { UpdateLogic.parseLatest(get(apiUrl())) } }
-            .onFailure {
-                Log.w(TAG, "Update-Prüfung fehlgeschlagen", it)
-                _state.value = UpdateState.Failed(UpdateState.Reason.NETWORK, it.message)
+    /** Eine Anfrage für beide Ziele. Eine laufende Installation hat immer Vorrang. */
+    suspend fun check(): ReleaseInfo? = checkLock.withLock {
+        _states.update { states ->
+            states.mapValues { (_, previous) ->
+                if (previous.installing || previous is UpdateState.NeedsPermission) previous else UpdateState.Checking
             }
-            .getOrNull()
-            ?.takeIf { UpdateLogic.isNewer(it.version, installedName, installedCode) }
-            .also { found ->
-                if (_state.value is UpdateState.Checking) {
-                    _state.value = if (found != null) UpdateState.Available(found) else UpdateState.UpToDate
+        }
+        val result = try {
+            withContext(Dispatchers.IO) {
+                val releases = UpdateLogic.parseReleases(get(apiUrl()))
+                UpdateTarget.entries.associateWith { target ->
+                    val release = releases[target]
+                    val current = installed(target)
+                    val code = current?.let(PackageInfoCompat::getLongVersionCode) ?: 0L
+                    when {
+                        release == null -> UpdateState.Failed(UpdateState.Reason.UNAVAILABLE)
+                        UpdateLogic.isNewer(release.version, current?.versionName, code) -> UpdateState.Available(release)
+                        else -> UpdateState.UpToDate
+                    }
                 }
             }
+        } catch (e: CancellationException) {
+            _states.update { states -> states.mapValues { if (it.value == UpdateState.Checking) UpdateState.Idle else it.value } }
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Update-Prüfung fehlgeschlagen", e)
+            UpdateTarget.entries.associateWith { UpdateState.Failed(UpdateState.Reason.NETWORK, e.message) }
+        }
+        _states.update { states ->
+            states.mapValues { (target, previous) ->
+                if (previous == UpdateState.Checking) result.getValue(target) else previous
+            }
+        }
+        (states.value[UpdateTarget.LAUNCHER] as? UpdateState.Available)?.release
     }
 
-    /** Lädt, prüft und installiert [release]. */
+    /** Nur nach Nutzeraktion. Parallele Klicks dürfen keine zweite Sitzung für dasselbe Paket anlegen. */
+    @Synchronized
     fun install(release: ReleaseInfo) {
+        val target = release.target
+        if (states.value.getValue(target).installing) return
         if (!canInstall()) {
-            _state.value = UpdateState.NeedsPermission(release)
+            set(target, UpdateState.NeedsPermission(release))
             return
         }
+        set(target, UpdateState.Downloading(release, 0, release.apkSize))
         scope.launch(Dispatchers.IO) {
-            runCatching { downloadVerifyCommit(release) }.onFailure { e ->
+            try {
+                downloadVerifyCommit(release)
+            } catch (e: Exception) {
                 Log.w(TAG, "Update fehlgeschlagen", e)
-                val reason = (e as? UpdateException)?.reason ?: UpdateState.Reason.NETWORK
-                _state.value = UpdateState.Failed(reason, e.message, release)
+                val reason = (e as? UpdateException)?.reason ?: when (states.value[target]) {
+                    is UpdateState.Installing -> UpdateState.Reason.INSTALL
+                    is UpdateState.Verifying -> UpdateState.Reason.PACKAGE
+                    else -> UpdateState.Reason.NETWORK
+                }
+                set(target, UpdateState.Failed(reason, e.message, release))
             }
         }
     }
@@ -106,26 +163,34 @@ class Updater(context: Context, private val scope: CoroutineScope) {
     private class UpdateException(val reason: UpdateState.Reason, message: String) : IOException(message)
 
     private fun downloadVerifyCommit(release: ReleaseInfo) {
-        val dir = File(ctx.cacheDir, "updates").apply { mkdirs() }
+        val target = release.target
+        val dir = File(ctx.cacheDir, "updates/${target.name}").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
-        val name = UpdateLogic.apkName(release.version)
+        val name = UpdateLogic.apkName(target, release.version)
         val expected = UpdateLogic.sumFor(get(release.sumsUrl), name)
             ?: throw UpdateException(UpdateState.Reason.CHECKSUM, "$name fehlt in SHA256SUMS")
         val apk = File(dir, name)
-        _state.value = UpdateState.Downloading(release, 0, release.apkSize)
-        val actual = download(release, apk)
-        _state.value = UpdateState.Verifying(release)
-        if (!UpdateLogic.checksumMatches(actual, expected)) {
+        try {
+            val actual = download(release, apk)
+            set(target, UpdateState.Verifying(release))
+            if (!UpdateLogic.checksumMatches(actual, expected)) {
+                throw UpdateException(UpdateState.Reason.CHECKSUM, "Prüfsumme stimmt nicht")
+            }
+            verifyArchive(apk, release)
+            set(target, UpdateState.Installing(release))
+            commit(apk, release)
+        } finally {
             apk.delete()
-            throw UpdateException(UpdateState.Reason.CHECKSUM, "Prüfsumme stimmt nicht")
         }
-        verifyArchive(apk, release)
-        _state.value = UpdateState.Installing(release)
-        commit(apk)
     }
 
     private fun open(url: String): HttpURLConnection {
-        val c = URL(url).openConnection() as HttpURLConnection
+        val address = URL(url)
+        if (!BuildConfig.DEBUG && url != API_URL &&
+            !url.startsWith("https://github.com/ra5on/Launcher-TOS/releases/download/")) {
+            throw IOException("Unexpected release URL")
+        }
+        val c = address.openConnection() as HttpURLConnection
         c.connectTimeout = 15_000
         c.readTimeout = 30_000
         c.instanceFollowRedirects = true
@@ -138,7 +203,17 @@ class Updater(context: Context, private val scope: CoroutineScope) {
         val c = open(url)
         try {
             if (c.responseCode !in 200..299) throw IOException("HTTP ${c.responseCode}")
-            return c.inputStream.use { it.readBytes().decodeToString() }
+            return c.inputStream.use { input ->
+                val out = ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    if (out.size() + n > 2 * 1024 * 1024) throw IOException("Response too large")
+                    out.write(buffer, 0, n)
+                }
+                out.toString("UTF-8")
+            }
         } finally {
             c.disconnect()
         }
@@ -158,12 +233,13 @@ class Updater(context: Context, private val scope: CoroutineScope) {
                     while (true) {
                         val n = input.read(buf)
                         if (n < 0) break
+                        if (done + n > 128L * 1024 * 1024) throw IOException("APK too large")
                         out.write(buf, 0, n)
                         digest.update(buf, 0, n)
                         done += n
                         if (done - lastReport > 128 * 1024) {
                             lastReport = done
-                            _state.value = UpdateState.Downloading(release, done, total)
+                            set(release.target, UpdateState.Downloading(release, done, total))
                         }
                     }
                 }
@@ -180,64 +256,88 @@ class Updater(context: Context, private val scope: CoroutineScope) {
         val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
         val info: PackageInfo = pm.getPackageArchiveInfo(apk.path, flags)
             ?: throw UpdateException(UpdateState.Reason.PACKAGE, "keine gültige APK")
-        if (info.packageName != ctx.packageName) throw UpdateException(UpdateState.Reason.PACKAGE, "Paket ${info.packageName}")
-        if (PackageInfoCompat.getLongVersionCode(info) <= installedCode || PackageInfoCompat.getLongVersionCode(info) != release.version.code.toLong()) {
-            throw UpdateException(UpdateState.Reason.PACKAGE, "Version ${PackageInfoCompat.getLongVersionCode(info)}")
+        val code = PackageInfoCompat.getLongVersionCode(info)
+        if (info.packageName != packageName(release.target) ||
+            info.versionName != release.version.name || code != release.version.code.toLong()
+        ) {
+            throw UpdateException(UpdateState.Reason.PACKAGE, "${info.packageName} ($code)")
         }
-        val certs: List<ByteArray> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val si = info.signingInfo
-            when {
-                si == null -> emptyList()
-                si.hasMultipleSigners() -> si.apkContentsSigners.map { it.toByteArray() }
-                else -> si.signingCertificateHistory.takeLast(1).map { it.toByteArray() }
-            }
+        val certs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.signingInfo?.apkContentsSigners
         } else {
-            info.signatures?.map { it.toByteArray() }.orEmpty()
+            info.signatures
         }
-        if (!UpdateLogic.certificateMatches(certs)) throw UpdateException(UpdateState.Reason.SIGNATURE, "Signatur passt nicht")
+        if (!UpdateLogic.certificateMatches(certs.orEmpty().map { it.toByteArray() })) {
+            throw UpdateException(UpdateState.Reason.SIGNATURE, "Signatur passt nicht")
+        }
+        val installedCode = installed(release.target)?.let(PackageInfoCompat::getLongVersionCode) ?: 0L
+        if (code <= installedCode) throw UpdateException(UpdateState.Reason.PACKAGE, "$code ≤ $installedCode")
     }
 
-    private fun commit(apk: File) {
+    private fun commit(apk: File, release: ReleaseInfo) {
+        val target = release.target
         val installer = ctx.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-            setAppPackageName(ctx.packageName)
+            setAppPackageName(packageName(target))
             setSize(apk.length())
+            if (target == UpdateTarget.EXTRAS) {
+                // Eigene Add-on-Sitzung. Android erhält auch die tatsächliche Herkunft der APK.
+                setOriginatingUri(release.apkUrl.toUri())
+                if (Build.VERSION.SDK_INT >= 33) setPackageSource(PackageInstaller.PACKAGE_SOURCE_OTHER)
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         }
         val id = installer.createSession(params)
-        installer.openSession(id).use { session ->
-            session.openWrite("base.apk", 0, apk.length()).use { out ->
-                apk.inputStream().use { it.copyTo(out) }
-                session.fsync(out)
+        try {
+            installer.openSession(id).use { session ->
+                session.openWrite("base.apk", 0, apk.length()).use { out ->
+                    apk.inputStream().use { it.copyTo(out) }
+                    session.fsync(out)
+                }
+                val intent = Intent(ctx, InstallReceiver::class.java)
+                    .setPackage(ctx.packageName)
+                    .putExtra(EXTRA_TARGET, target.name)
+                val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+                // Sitzungs-ID als requestCode: auch zwei verschiedene Ziele können sich nie überschreiben.
+                session.commit(PendingIntent.getBroadcast(ctx, id, intent, flags).intentSender)
             }
-            val intent = Intent(ctx, InstallReceiver::class.java).setPackage(ctx.packageName)
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
-            session.commit(PendingIntent.getBroadcast(ctx, id, intent, flags).intentSender)
+        } catch (e: Exception) {
+            runCatching { installer.abandonSession(id) }
+            throw e
         }
     }
 
-    /** Antwort des PackageInstallers. */
-    internal fun onInstallResult(status: Int, message: String?) {
-        val release = (state.value as? UpdateState.Installing)?.release
-        _state.value = when (status) {
+    /** Nur die sichtbare Einstellungsseite öffnet den Systemdialog. */
+    internal fun confirm(target: UpdateTarget, context: Context) {
+        val intent = confirmations.value[target] ?: return
+        _confirmations.update { it - target }
+        try {
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            onInstallResult(target, PackageInstaller.STATUS_FAILURE, e.message, null)
+        }
+    }
+
+    internal fun onInstallResult(target: UpdateTarget, status: Int, message: String?, confirmation: Intent?) {
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION && confirmation != null) {
+            _confirmations.update { it + (target to confirmation) }
+            return
+        }
+        _confirmations.update { it - target }
+        val release = (states.value[target] as? UpdateState.Installing)?.release
+        val result = when (status) {
             PackageInstaller.STATUS_SUCCESS -> UpdateState.UpToDate
-            PackageInstaller.STATUS_PENDING_USER_ACTION -> state.value
+            PackageInstaller.STATUS_FAILURE_BLOCKED -> UpdateState.Failed(UpdateState.Reason.BLOCKED, message, release)
             else -> UpdateState.Failed(UpdateState.Reason.INSTALL, message, release)
         }
-    }
-
-    fun reset() {
-        _state.value = UpdateState.Idle
+        set(target, result)
     }
 
     companion object {
+        internal const val EXTRA_TARGET = "de.umstieg.launcher.update.TARGET"
         private const val TAG = "TosUpdate"
         const val API_URL = "https://api.github.com/repos/ra5on/Launcher-TOS/releases/latest"
 
-        /** Prozessweite Instanz für den Empfänger (gesetzt von der Anwendung; hält nur den App-Kontext). */
-        @android.annotation.SuppressLint("StaticFieldLeak")
-        @Volatile
-        var instance: Updater? = null
     }
 }
 
@@ -245,15 +345,16 @@ class Updater(context: Context, private val scope: CoroutineScope) {
 class InstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            @Suppress("DEPRECATION")
-            val confirm: Intent? = if (Build.VERSION.SDK_INT >= 33) {
-                intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
-            } else {
-                intent.getParcelableExtra(Intent.EXTRA_INTENT)
-            }
-            confirm?.let { runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+        // Selbst-Update von 1.4.0: Die alte Sitzung kennt EXTRA_TARGET noch nicht.
+        val name = intent.getStringExtra(Updater.EXTRA_TARGET) ?: UpdateTarget.LAUNCHER.name
+        val target = UpdateTarget.entries.firstOrNull { it.name == name } ?: return
+        @Suppress("DEPRECATION")
+        val confirm: Intent? = if (Build.VERSION.SDK_INT >= 33) {
+            intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+        } else {
+            intent.getParcelableExtra(Intent.EXTRA_INTENT)
         }
-        Updater.instance?.onInstallResult(status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
+        val app = context.applicationContext as de.umstieg.launcher.TosApplication
+        app.updater.onInstallResult(target, status, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), confirm)
     }
 }

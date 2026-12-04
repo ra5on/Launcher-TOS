@@ -17,3 +17,4 @@
 }
 # Enum-Namen sind Teil des gespeicherten JSON.
 -keepclassmembers enum de.umstieg.launcher.core.** { *; }
+-keep class de.umstieg.launcher.extras.api.** { *; }

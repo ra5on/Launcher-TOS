@@ -13,6 +13,36 @@ class FeatureLogicTest {
 
     private fun ranked(q: String, f: SearchFuzziness = SearchFuzziness.NORMAL) = FuzzySearch.rank(labels, { it }, q, f).map { it.item }
 
+    @Test
+    fun withoutExtras_savedLockIsInertAndNotificationsUseAndroid() {
+        val raw = GesturePresets.withGesture(LauncherSettings(), Gesture.DOUBLE_TAP, GestureBinding(GestureAction.LOCK_SCREEN))
+        val base = GestureClassifier.visibleSettings(raw, extrasReady = false, lockAvailable = false)
+        assertEquals(GestureAction.NOTHING, GestureClassifier.binding(base, Gesture.DOUBLE_TAP).action)
+        assertEquals(GestureAction.SYSTEM_NOTIFICATIONS, GestureClassifier.binding(base, Gesture.EDGE_LEFT).action)
+        assertEquals(GestureAction.NOTHING, GestureClassifier.availableAction(GestureAction.LOCK_SCREEN, true, false))
+        assertEquals(raw, GestureClassifier.visibleSettings(raw, extrasReady = true, lockAvailable = true))
+        assertEquals(GestureAction.LOCK_SCREEN, raw.gestures.getValue(Gesture.DOUBLE_TAP).action)
+    }
+
+    @Test
+    fun incomingGestures_neverInvokeGlobalActions() {
+        for (name in listOf("unknown", "LOCK_SCREEN", "SYSTEM_NOTIFICATIONS", "SYSTEM_QUICK_SETTINGS")) {
+            assertNull(GestureClassifier.externalAction(name))
+        }
+        assertEquals(GestureAction.SEARCH, GestureClassifier.externalAction("SEARCH"))
+    }
+
+    @Test
+    fun editingTilesWithoutExtras_usesOriginalIndices() {
+        val page = QsLayout.DEFAULT.pages.last()
+        val visible = QsOps.visibleIndices(page, showMedia = false)
+        assertEquals(listOf(QsTile.VOLUME), visible.map { page.items[it].tile })
+        val edited = QsOps.removeItem(QsLayout.DEFAULT, page.id, visible.single())
+        assertEquals(QsTile.MEDIA, edited.pages.last().items.single().tile)
+        assertFalse(QsTile.MEDIA in QsOps.available(edited, "connections", showMedia = false))
+        assertTrue(QsTile.MEDIA in QsOps.available(edited, "connections", showMedia = true))
+    }
+
     // ---------- Suche ----------
 
     @Test
